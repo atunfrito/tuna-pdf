@@ -19,8 +19,8 @@ tauri-plugin-single-instance = "2"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 winreg = "0.56"
-# El motor de PdfCraft (MIT OR Apache-2.0), en motor/pdfcraft (commit c34c6c5).
-pdfcraft-render = { path = "../motor/pdfcraft/crates/render" }
+# PDFium (el motor de PDF de Chrome, BSD) a través de pdfium-render; el .dll va en pdfium/bin.
+pdfium-render = { version = "0.9.6" }
 
 [profile.dev.package."*"]
 opt-level = 2
@@ -32,18 +32,3 @@ lto = "thin"
 opt-level = 3
 panic = "abort"
 strip = true
-
-# Los mismos parches que usa PdfCraft (su Cargo.toml, «port-kit framework patch»):
-# sin ellos el motor no compila o pinta distinto.
-[patch.crates-io]
-krilla = { git = "https://github.com/storytold/craft-libs", rev = "0a6e42b80bfd586aee6ee1144aa98cf1ea37a844" }
-hayro = { git = "https://github.com/storytold/craft-libs", rev = "0a6e42b80bfd586aee6ee1144aa98cf1ea37a844" }
-hayro-interpret = { git = "https://github.com/storytold/craft-libs", rev = "0a6e42b80bfd586aee6ee1144aa98cf1ea37a844" }
-hayro-syntax = { git = "https://github.com/storytold/craft-libs", rev = "0a6e42b80bfd586aee6ee1144aa98cf1ea37a844" }
-hayro-jbig2 = { git = "https://github.com/storytold/craft-libs", rev = "0a6e42b80bfd586aee6ee1144aa98cf1ea37a844" }
-hayro-cmap = { git = "https://github.com/storytold/craft-libs", rev = "0a6e42b80bfd586aee6ee1144aa98cf1ea37a844" }
-hayro-postscript = { git = "https://github.com/storytold/craft-libs", rev = "0a6e42b80bfd586aee6ee1144aa98cf1ea37a844" }
-linesweeper = { git = "https://github.com/storytold/craft-libs", rev = "0a6e42b80bfd586aee6ee1144aa98cf1ea37a844" }
-lopdf = { path = "../motor/pdfcraft/vendor/lopdf" }
-vello_common = { path = "../motor/pdfcraft/vendor/vello_common" }
-vello_cpu = { path = "../motor/pdfcraft/vendor/vello_cpu" }

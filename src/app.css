@@ -118,29 +118,57 @@ svg.lucide { display: block; flex: none; }
 }
 
 /* ---- Lector ------------------------------------------------------------
-   El fondo del visor viene de tuna-read (el prototipo): puntos o cuadrícula
-   suaves con un poco de grano, para que las páginas floten encima. */
-:root { --mesa: #ebe8e2; --dots: rgba(27, 26, 25, 0.09); --hoja: 0 1px 2px rgba(0,0,0,.08), 0 6px 22px rgba(0,0,0,.09); }
-:root[data-theme="dark"] { --mesa: #121110; --dots: rgba(238, 236, 232, 0.07); --hoja: 0 1px 2px rgba(0,0,0,.5), 0 8px 28px rgba(0,0,0,.45); }
-.mesa { background-color: var(--mesa); }
-.mesa[data-fondo="puntos"] { background-image: radial-gradient(var(--dots) 1.3px, transparent 1.5px); background-size: 26px 26px; }
+   El visor es la «mesa»: el fondo de la barra lateral con una retícula de
+   puntos muy suave (idea del prototipo de tuna-read); las hojas flotan encima
+   con la sombra de los elementos elegidos. Sin colores nuevos. */
+:root { --hoja: 0 1px 2px rgba(0, 0, 0, 0.12), 0 8px 24px rgba(0, 0, 0, 0.08); }
+:root[data-theme="dark"] { --hoja: 0 1px 2px rgba(0, 0, 0, 0.4), 0 10px 30px rgba(0, 0, 0, 0.35); }
+.mesa { background-color: var(--side); }
+.mesa[data-fondo="puntos"] { background-image: radial-gradient(var(--line2) 1.1px, transparent 1.3px); background-size: 24px 24px; }
 .mesa[data-fondo="cuadricula"] {
-  background-image: linear-gradient(var(--dots) 1px, transparent 1px), linear-gradient(90deg, var(--dots) 1px, transparent 1px);
+  background-image: linear-gradient(var(--line) 1px, transparent 1px), linear-gradient(90deg, var(--line) 1px, transparent 1px);
   background-size: 32px 32px;
 }
-.grano::after {
-  z-index: 70;
-  content: ""; position: fixed; inset: 0; pointer-events: none; opacity: 0.05; mix-blend-mode: overlay;
-  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='180' height='180'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
-}
 
-/* Botón de icono de las barras: gris tranquilo, el rojo solo para lo activo. */
+/* Botón de icono de las barras (píldora): gris tranquilo; el activo con fondo chip. */
 .ico {
   height: 30px; min-width: 30px; padding: 0 7px; display: inline-flex; align-items: center; justify-content: center; gap: 6px;
-  border: 0; border-radius: 8px; background: transparent; color: var(--ink2); transition: background-color .15s, color .15s;
+  border: 0; border-radius: 999px; background: transparent; color: var(--ink2); transition: background-color .15s, color .15s;
 }
-.ico:hover { background: var(--chip); color: var(--ink); }
-.ico:active { background: var(--line2); }
+.ico:hover { background: var(--hov); color: var(--ink); }
+.ico:active { background: var(--chip); }
 .ico:disabled { opacity: .35; pointer-events: none; }
-.ico.activo { color: var(--red); background: var(--sel); }
+.ico.activo { color: var(--ink); background: var(--chip); }
 .sep { width: 1px; height: 18px; background: var(--line2); margin: 0 4px; flex: none; }
+
+/* Botones de texto en píldora: principal = tinta sobre fondo; secundario = chip. */
+.boton {
+  height: 30px; padding: 0 14px; display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+  border: 0; border-radius: 999px; background: var(--chip); color: var(--ink); font: 600 var(--fs-small) var(--sans);
+  transition: background-color .15s, opacity .15s;
+}
+.boton:hover { background: var(--line2); }
+.boton.principal { background: var(--ink); color: var(--win); }
+.boton.principal:hover { opacity: .88; }
+.boton:disabled { opacity: .4; pointer-events: none; }
+
+/* Paneles flotantes (menús, buscar, popovers) y sus opciones, como en tuna-fonts. */
+.flotante {
+  background: var(--win); color: var(--ink); border-radius: 12px;
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.18), 0 0 0 1px var(--line2); animation: tf-up .15s ease-out;
+}
+.op {
+  height: 30px; padding: 0 10px; border: 0; border-radius: 7px; background: transparent; color: var(--ink);
+  font: 500 var(--fs-small) var(--sans); display: flex; align-items: center; gap: 9px; text-align: left; width: 100%;
+  transition: background-color .12s;
+}
+.op:hover, .op.marcada { background: var(--hov); }
+.op .txt { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.op kbd, kbd { font: 500 var(--fs-meta) var(--mono); color: var(--ink3); }
+.campo {
+  height: 30px; padding: 0 10px; border: 1px solid var(--line2); border-radius: 8px; background: var(--field);
+  font-size: var(--fs-body); transition: border-color .15s;
+}
+.campo:focus { border-color: var(--ink3); }
+.velo { position: fixed; inset: 0; z-index: 40; background: var(--velo); display: grid; place-items: center; animation: tf-fade .15s; }
+.modal { border-radius: 14px; background: var(--win); box-shadow: 0 20px 50px rgba(0, 0, 0, 0.2), 0 0 0 1px var(--line2); animation: tf-key .26s ease-out; }

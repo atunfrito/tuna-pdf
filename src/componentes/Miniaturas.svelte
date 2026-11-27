@@ -1,7 +1,8 @@
 <script>
   // Panel lateral con las miniaturas. Igual que el visor: solo se crean las que
   // se ven, y la actual se mantiene a la vista.
-  import { doc, vista, irA, urlPagina } from "../lib/pdf.svelte.js";
+  import { irA, urlPagina } from "../lib/pdf.svelte.js";
+  let { p } = $props();
 
   const ANCHO = 118;
   const PIE = 22;
@@ -13,7 +14,7 @@
   let arriba = $state(0);
   const dpr = window.devicePixelRatio || 1;
 
-  const paginas = $derived(doc.actual?.paginas ?? []);
+  const paginas = $derived(p.paginas);
   const altos = $derived(paginas.map((p) => Math.round((p.h / p.w) * ANCHO)));
   const tops = $derived.by(() => {
     const t = [];
@@ -39,7 +40,7 @@
 
   // Que la actual no se salga del panel.
   $effect(() => {
-    const i = vista.pagina;
+    const i = p.vista.pagina;
     if (!caja || !paginas.length) return;
     const y = tops[i], fin = y + altos[i] + PIE;
     if (y < caja.scrollTop + 8) caja.scrollTo({ top: y - 8 });
@@ -49,18 +50,18 @@
 
 <div class="mins" bind:this={caja} bind:clientHeight={alto} onscroll={() => (arriba = caja.scrollTop)}>
   <div style="height:{total}px; position:relative">
-    {#each { length: rango[1] - rango[0] + 1 } as _, k (doc.actual.id + ":" + (rango[0] + k))}
+    {#each { length: rango[1] - rango[0] + 1 } as _, k (p.id + ":" + p.revDoc + ":" + (rango[0] + k))}
       {@const i = rango[0] + k}
       <button
         type="button"
         class="min"
-        class:actual={i === vista.pagina}
+        class:actual={i === p.vista.pagina}
         style="top:{tops[i]}px"
         onclick={() => irA(i)}
-        aria-label="Página {paginas[i].label}"
+        aria-label={paginas[i].label}
       >
         <span class="img" style="height:{altos[i]}px">
-          <img src={urlPagina(doc.actual.id, i, (ANCHO * dpr) / paginas[i].w)} alt="" loading="lazy" draggable="false" />
+          <img src={urlPagina(p, i, (ANCHO * dpr) / paginas[i].w)} alt="" loading="lazy" draggable="false" />
         </span>
         <span class="num">{paginas[i].label}</span>
       </button>
@@ -81,6 +82,6 @@
   img { width: 100%; height: 100%; display: block; }
   .num { font-size: var(--fs-meta); color: var(--ink3); line-height: 16px; padding: 0 7px; border-radius: 8px; }
   .min:hover .img { box-shadow: 0 0 0 1px var(--ink3), var(--pastilla); }
-  .actual .img { box-shadow: 0 0 0 2px var(--red), var(--pastilla); }
-  .actual .num { background: var(--red); color: #fff; font-weight: 600; }
+  .actual .img { box-shadow: 0 0 0 2px var(--ink), var(--pastilla); }
+  .actual .num { background: var(--ink); color: var(--win); font-weight: 600; }
 </style>

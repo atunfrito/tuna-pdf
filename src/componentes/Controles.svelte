@@ -20,13 +20,13 @@
 </script>
 
 <div class="controles">
-  <button type="button" title={t("barra.minimizar")} aria-label={t("barra.minimizar")} onclick={() => ventana?.minimize()}>
+  <button type="button" title={t("Minimizar")} aria-label={t("Minimizar")} onclick={() => ventana?.minimize()}>
     <svg width="10" height="10" viewBox="0 0 10 10"><path d="M1 5h8" stroke="currentColor" stroke-width="1.1" /></svg>
   </button>
   <button
     type="button"
-    title={maximizada ? t("barra.restaurar") : t("barra.maximizar")}
-    aria-label={maximizada ? t("barra.restaurar") : t("barra.maximizar")}
+    title={maximizada ? t("Restaurar") : t("Maximizar")}
+    aria-label={maximizada ? t("Restaurar") : t("Maximizar")}
     onclick={() => ventana?.toggleMaximize()}
   >
     {#if maximizada}
@@ -37,7 +37,7 @@
       <svg width="10" height="10" viewBox="0 0 10 10"><rect x="1" y="1" width="8" height="8" rx="1" fill="none" stroke="currentColor" stroke-width="1.1" /></svg>
     {/if}
   </button>
-  <button type="button" class="cerrar" title={t("close")} aria-label={t("close")} onclick={() => ventana?.close()}>
+  <button type="button" class="cerrar" title={t("Cerrar")} aria-label={t("Cerrar")} onclick={() => ventana?.close()}>
     <svg width="10" height="10" viewBox="0 0 10 10"><path d="M1 1l8 8M9 1l-8 8" stroke="currentColor" stroke-width="1.1" /></svg>
   </button>
 </div>

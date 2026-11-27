@@ -1,10 +1,15 @@
 <script>
-  // Scroll continuo. Solo existen en el DOM las páginas cerca de la pantalla:
-  // las posiciones se calculan con las medidas que da Rust al abrir, así que un
-  // PDF de 3000 páginas cuesta lo mismo que uno de 3.
+  // El visor: scroll continuo o a dos páginas. Solo existen en el DOM las páginas
+  // cerca de la pantalla (las posiciones salen de las medidas que da Rust), así
+  // que un PDF de 3000 páginas cuesta lo mismo que uno de 3. Aquí también vive
+  // todo lo que se hace con el ratón: seleccionar, anotar, dibujar, enlaces.
   import Pagina from "./Pagina.svelte";
-  import { doc, vista, ponerZoom, ZOOM_MIN, ZOOM_MAX } from "../lib/pdf.svelte.js";
+  import { doc, ponerZoom, ZOOM_MIN, ZOOM_MAX, textoDe, enlacesDe, anotar, borrarAnotacion, avisar, invocar, recordarPagina } from "../lib/pdf.svelte.js";
   import { ajustes } from "../lib/ajustes.svelte.js";
+  import { caracterEn, rectsDe, palabra, linea, textoEntre, hayTexto } from "../lib/seleccion.js";
+  import { t } from "../lib/i18n.svelte.js";
+
+  let { p, onfirma } = $props();
 
   const HUECO = 14;
   const MARGEN = 28;
@@ -14,43 +19,70 @@
   let ancho = $state(0);
   let alto = $state(0);
   let arriba = $state(0);
+  let izq = $state(0);
   let dpr = $state(window.devicePixelRatio || 1);
+  let espacio = $state(false); // Espacio pulsado: mano temporal
 
-  const paginas = $derived(doc.actual?.paginas ?? []);
-  const esc = $derived(vista.zoom * PT);
-  const maxW = $derived(paginas.reduce((m, p) => Math.max(m, p.w), 1));
+  const v = $derived(p.vista);
+  const paginas = $derived(p.paginas);
+  const esc = $derived(v.zoom * PT);
 
-  // Arriba de cada página, en px de CSS.
-  const tops = $derived.by(() => {
-    const t = new Array(paginas.length);
-    let y = MARGEN;
-    for (let i = 0; i < paginas.length; i++) {
-      t[i] = y;
-      y += paginas[i].h * esc + HUECO;
-    }
-    return t;
+  // Filas: una página por fila, o dos (la primera sola, como un libro).
+  const filas = $derived.by(() => {
+    const f = [];
+    if (v.modo === "doble") {
+      f.push([0]);
+      for (let i = 1; i < paginas.length; i += 2) f.push(i + 1 < paginas.length ? [i, i + 1] : [i]);
+    } else for (let i = 0; i < paginas.length; i++) f.push([i]);
+    return f;
   });
-  const total = $derived(paginas.length ? tops[paginas.length - 1] + paginas[paginas.length - 1].h * esc + MARGEN : 0);
-  const anchoTotal = $derived(Math.max(ancho, maxW * esc + MARGEN * 2));
+  const anchoFila = (fila) => fila.reduce((s, i) => s + paginas[i].w, 0) * esc + (fila.length - 1) * HUECO;
+  const altoFila = (fila) => Math.max(...fila.map((i) => paginas[i].h)) * esc;
+  const maxAncho = $derived(Math.max(1, ...filas.map(anchoFila)));
+  const anchoTotal = $derived(Math.max(ancho, maxAncho + MARGEN * 2));
 
-  // Primera página cuyo final pasa de `y`.
-  function buscar(y) {
-    let lo = 0, hi = paginas.length - 1;
+  // Posición de cada página y de cada fila.
+  const geo = $derived.by(() => {
+    const pos = new Array(paginas.length);
+    const topsFila = [];
+    const filaDe = new Array(paginas.length);
+    let y = MARGEN;
+    filas.forEach((fila, k) => {
+      topsFila.push(y);
+      const h = altoFila(fila);
+      let x = (anchoTotal - anchoFila(fila)) / 2;
+      for (const i of fila) {
+        const w = paginas[i].w * esc, hp = paginas[i].h * esc;
+        pos[i] = { x, y: y + (h - hp) / 2, w, h: hp };
+        filaDe[i] = k;
+        x += w + HUECO;
+      }
+      y += h + HUECO;
+    });
+    return { pos, topsFila, filaDe, total: y - HUECO + MARGEN };
+  });
+
+  function filaEn(y) {
+    const t = geo.topsFila;
+    let lo = 0, hi = t.length - 1;
     while (lo < hi) {
-      const m = (lo + hi) >> 1;
-      if (tops[m] + paginas[m].h * esc < y) lo = m + 1;
-      else hi = m;
+      const m = (lo + hi + 1) >> 1;
+      if (t[m] <= y) lo = m;
+      else hi = m - 1;
     }
     return lo;
   }
 
-  const rango = $derived.by(() => {
-    if (!paginas.length) return [0, -1];
-    return [Math.max(0, buscar(arriba - alto) ), Math.min(paginas.length - 1, buscar(arriba + alto * 2))];
+  const visibles = $derived.by(() => {
+    if (!filas.length) return [];
+    const a = filaEn(arriba - alto * 0.5), b = filaEn(arriba + alto * 1.5);
+    const out = [];
+    for (let k = a; k <= b; k++) out.push(...filas[k]);
+    return out;
   });
 
-  // Escala de las imágenes de alta: se espera a que el zoom se quede quieto.
-  let escalaImg = $state(1);
+  // Escala de las imágenes nítidas: se espera a que el zoom se quede quieto.
+  let escalaImg = $state(0);
   let espera;
   $effect(() => {
     const objetivo = esc * dpr;
@@ -58,37 +90,45 @@
     espera = setTimeout(() => (escalaImg = objetivo), escalaImg ? 140 : 0);
     return () => clearTimeout(espera);
   });
-  // Tope de píxeles por página (las teselas para zoom muy grande llegan después).
-  const tope = (p) => Math.min(escalaImg, Math.sqrt(30e6 / (p.w * p.h)));
 
   // Ajustes automáticos de zoom.
+  const clampZ = (z) => Math.max(ZOOM_MIN, Math.min(ZOOM_MAX, z));
   $effect(() => {
     if (!paginas.length || !ancho) return;
-    if (vista.ajuste === "ancho") vista.zoom = clampZ((ancho - MARGEN * 2 - 12) / (maxW * PT));
-    else if (vista.ajuste === "pagina") {
-      const p = paginas[vista.pagina] ?? paginas[0];
-      vista.zoom = clampZ(Math.min((ancho - MARGEN * 2) / (p.w * PT), (alto - MARGEN * 2) / (p.h * PT)));
+    const anchoPt = Math.max(...filas.map((f) => f.reduce((s, i) => s + paginas[i].w, 0) + (f.length - 1) * HUECO / PT));
+    if (v.ajuste === "ancho") v.zoom = clampZ((ancho - MARGEN * 2 - 14) / (anchoPt * PT));
+    else if (v.ajuste === "pagina") {
+      const f = filas[geo.filaDe?.[v.pagina] ?? 0] ?? filas[0];
+      const w = f.reduce((s, i) => s + paginas[i].w, 0) + (f.length - 1) * HUECO / PT;
+      const h = Math.max(...f.map((i) => paginas[i].h));
+      v.zoom = clampZ(Math.min((ancho - MARGEN * 2) / (w * PT), (alto - MARGEN * 2) / (h * PT)));
     }
   });
-  const clampZ = (z) => Math.max(ZOOM_MIN, Math.min(ZOOM_MAX, z));
 
   // Página actual: la que cruza el centro de la pantalla.
   $effect(() => {
-    if (paginas.length) vista.pagina = buscar(arriba + alto / 2);
+    if (!filas.length) return;
+    const f = filas[filaEn(arriba + alto / 2)];
+    if (f && !f.includes(v.pagina)) v.pagina = f[0];
+  });
+  let recordar;
+  $effect(() => {
+    v.pagina;
+    clearTimeout(recordar);
+    recordar = setTimeout(() => recordarPagina(p), 1500);
   });
 
-  // Saltos pedidos desde fuera (miniaturas, teclado, campo de página).
+  // Saltos pedidos desde fuera (miniaturas, marcadores, búsqueda, teclado).
   $effect(() => {
-    const salto = vista.irA;
-    if (!salto || !caja) return;
-    vista.irA = null;
-    caja.scrollTop = tops[salto.pagina] - (vista.ajuste === "pagina" ? MARGEN : 12);
-  });
-
-  // Al cambiar de documento, arriba del todo.
-  $effect(() => {
-    doc.actual?.id;
-    if (caja) caja.scrollTop = 0;
+    const salto = v.irA;
+    if (!salto || !caja || !geo.pos[salto.pagina]) return;
+    v.irA = null;
+    const g = geo.pos[salto.pagina];
+    let top = salto.y != null ? g.y + salto.y * esc - alto / 3 : geo.topsFila[geo.filaDe[salto.pagina]] - (v.ajuste === "pagina" ? MARGEN : 12);
+    // Si el resultado ya se ve, no se mueve.
+    if (salto.suave && salto.y != null && g.y + salto.y * esc > caja.scrollTop + 40 && g.y + salto.y * esc < caja.scrollTop + alto - 60) return;
+    caja.scrollTo({ top, behavior: salto.suave ? "smooth" : "instant" });
+    v.pagina = salto.pagina;
   });
 
   // Zoom con Ctrl + rueda, fijo en el punto del ratón.
@@ -98,15 +138,14 @@
     const r = caja.getBoundingClientRect();
     const my = e.clientY - r.top, mx = e.clientX - r.left;
     const yDoc = caja.scrollTop + my;
-    const i = buscar(yDoc);
-    const frac = (yDoc - tops[i]) / (paginas[i].h * esc);
+    const k = filaEn(yDoc);
+    const frac = (yDoc - geo.topsFila[k]) / altoFila(filas[k]);
     const fx = (caja.scrollLeft + mx) / anchoTotal;
-    ponerZoom(vista.zoom * Math.exp(-e.deltaY * 0.0022));
-    // Después de que Svelte recalcule las posiciones:
-    queueMicrotask(() => requestAnimationFrame(() => {
-      caja.scrollTop = tops[i] + frac * paginas[i].h * esc - my;
+    ponerZoom(v.zoom * Math.exp(-e.deltaY * 0.0022));
+    requestAnimationFrame(() => {
+      caja.scrollTop = geo.topsFila[k] + frac * altoFila(filas[k]) - my;
       caja.scrollLeft = fx * anchoTotal - mx;
-    }));
+    });
   }
 
   $effect(() => {
@@ -115,7 +154,332 @@
     m.addEventListener("change", cambio);
     return () => m.removeEventListener("change", cambio);
   });
+
+  // ---- Enlaces de las páginas visibles ---------------------------------------
+  let enlaces = $state({});
+  $effect(() => {
+    const rev = p.revDoc;
+    for (const i of visibles) {
+      const clave = `${rev}:${i}:${p.rev[i]}`;
+      if (enlaces[i]?.clave === clave) continue;
+      enlacesDe(p, i).then((l) => (enlaces[i] = { clave, l }));
+    }
+  });
+
+  // ---- Búsqueda: resultados por página --------------------------------------
+  const resultados = $derived.by(() => {
+    const out = {};
+    p.busqueda.resultados.forEach((r, indice) => (out[r.pagina] ??= []).push({ ...r, indice }));
+    return out;
+  });
+
+  // ---- Selección de texto ----------------------------------------------------
+  let selRects = $state({});
+  const orden = (a, b) => (a.p < b.p || (a.p === b.p && a.i <= b.i) ? [a, b] : [b, a]);
+
+  $effect(() => {
+    const s = p.seleccion;
+    if (!s) return void (selRects = {});
+    const [a, b] = orden(s.a, s.b);
+    let vivo = true;
+    (async () => {
+      const out = {};
+      for (let i = a.p; i <= b.p; i++) {
+        if (!visibles.includes(i) && i !== a.p && i !== b.p) continue;
+        const tx = await textoDe(p, i);
+        out[i] = rectsDe(tx, i === a.p ? a.i : 0, i === b.p ? b.i : tx.t.length);
+      }
+      if (vivo) selRects = out;
+    })();
+    return () => (vivo = false);
+  });
+
+  export async function textoSeleccionado() {
+    const s = p.seleccion;
+    if (!s) return "";
+    const [a, b] = orden(s.a, s.b);
+    const partes = [];
+    for (let i = a.p; i <= b.p; i++) {
+      const tx = await textoDe(p, i);
+      partes.push(textoEntre(tx, i === a.p ? a.i : 0, i === b.p ? b.i : tx.t.length));
+    }
+    return partes.join("\n");
+  }
+
+  export async function copiar() {
+    const texto = await textoSeleccionado();
+    if (!texto) return false;
+    await navigator.clipboard.writeText(texto);
+    avisar(t("Copiado"));
+    return true;
+  }
+
+  export async function seleccionarTodo() {
+    const n = paginas.length - 1;
+    const tx = await textoDe(p, v.pagina);
+    p.seleccion = { a: { p: v.pagina, i: 0 }, b: { p: v.pagina, i: tx.t.length } };
+    void n;
+  }
+
+  // ---- Ratón -----------------------------------------------------------------
+  let lienzo = $state();
+  let arrastre = null;
+  let trazo = $state(null); // dibujo o forma en curso: { p, puntos } en puntos de vista
+  let editor = $state(null); // { tipo: nota|texto, p, x, y, texto }
+  let cursor = $state("");
+
+  /** Página y punto (en puntos de vista) bajo el ratón. */
+  function enPagina(e, soloDentro = true) {
+    const r = lienzo.getBoundingClientRect();
+    const lx = e.clientX - r.left, ly = e.clientY - r.top;
+    for (const i of visibles) {
+      const g = geo.pos[i];
+      const dentro = lx >= g.x && lx <= g.x + g.w && ly >= g.y && ly <= g.y + g.h;
+      if (dentro || !soloDentro) {
+        if (!dentro && (ly < g.y - HUECO || ly > g.y + g.h + HUECO)) continue;
+        return { i, x: Math.max(0, Math.min(paginas[i].w, (lx - g.x) / esc)), y: Math.max(0, Math.min(paginas[i].h, (ly - g.y) / esc)), dentro };
+      }
+    }
+    return null;
+  }
+
+  const herr = $derived(espacio ? "mano" : doc.herramienta);
+  const deTexto = $derived(["seleccionar", "resaltar", "subrayar", "tachar"].includes(herr));
+
+  async function abajo(e) {
+    if (e.button === 1 || herr === "mano") {
+      e.preventDefault();
+      arrastre = { tipo: "mano", x: e.clientX, y: e.clientY, st: caja.scrollTop, sl: caja.scrollLeft };
+      cursor = "grabbing";
+      return capturar(e);
+    }
+    if (e.button !== 0) return;
+    if (editor) return void cerrarEditor(true);
+    const h = enPagina(e);
+    // Enlaces (con la herramienta de seleccionar).
+    const enl = e.target.closest?.("[data-enlace]");
+    if (enl && herr === "seleccionar") {
+      const l = JSON.parse(enl.dataset.enlace);
+      arrastre = { tipo: "enlace", l, x: e.clientX, y: e.clientY };
+      return;
+    }
+    if (!h) {
+      p.seleccion = null;
+      return;
+    }
+    if (deTexto) {
+      const tx = await textoDe(p, h.i);
+      const c = caracterEn(tx, h.x, h.y);
+      if (!c) return void (p.seleccion = null);
+      const idx = c.i + c.lado;
+      if (e.detail === 2 || e.detail === 3) {
+        const [a, b] = e.detail === 2 ? palabra(tx, c.i) : linea(tx, c.i);
+        p.seleccion = { a: { p: h.i, i: a }, b: { p: h.i, i: b } };
+        arrastre = { tipo: "texto" };
+      } else if (e.shiftKey && p.seleccion) {
+        p.seleccion = { a: p.seleccion.a, b: { p: h.i, i: idx } };
+        arrastre = { tipo: "texto" };
+      } else {
+        p.seleccion = { a: { p: h.i, i: idx }, b: { p: h.i, i: idx } };
+        arrastre = { tipo: "texto" };
+      }
+      return capturar(e);
+    }
+    if (herr === "dibujar") {
+      trazo = { p: h.i, puntos: [[h.x, h.y]] };
+      arrastre = { tipo: "dibujo" };
+      return capturar(e);
+    }
+    if (herr === "forma") {
+      trazo = { p: h.i, desde: [h.x, h.y], hasta: [h.x, h.y], puntos: [] };
+      arrastre = { tipo: "forma" };
+      return capturar(e);
+    }
+    if (herr === "goma") return borrarAnotacion(p, h.i, h.x, h.y);
+    if (herr === "nota" || herr === "texto") {
+      editor = { tipo: herr, p: h.i, x: h.x, y: h.y, texto: "" };
+      return;
+    }
+    if (herr === "firmar") {
+      if (!ajustes.firma) return onfirma?.();
+      return ponerFirma(h);
+    }
+  }
+
+  function capturar(e) {
+    lienzo.setPointerCapture?.(e.pointerId);
+  }
+
+  let pendiente = null;
+  async function mover(e) {
+    if (!arrastre) {
+      // Cursor según lo que hay debajo.
+      if (herr === "mano") cursor = "grab";
+      else if (herr === "seleccionar" && e.target.closest?.("[data-enlace]")) cursor = "pointer";
+      else if (deTexto) {
+        const h = enPagina(e);
+        const tx = h && p.textos.has(h.i) ? await p.textos.get(h.i) : null;
+        if (h && !tx) textoDe(p, h.i);
+        cursor = tx && hayTexto(tx, h.x, h.y) ? "text" : "default";
+      } else if (["dibujar", "forma", "nota", "texto", "firmar"].includes(herr)) cursor = "crosshair";
+      else if (herr === "goma") cursor = "cell";
+      return;
+    }
+    if (arrastre.tipo === "mano") {
+      caja.scrollTop = arrastre.st - (e.clientY - arrastre.y);
+      caja.scrollLeft = arrastre.sl - (e.clientX - arrastre.x);
+      return;
+    }
+    if (arrastre.tipo === "texto") {
+      if (pendiente) return;
+      pendiente = requestAnimationFrame(() => (pendiente = null));
+      const h = enPagina(e, false);
+      if (!h) return;
+      const tx = await textoDe(p, h.i);
+      const c = caracterEn(tx, h.x, h.y);
+      if (c && p.seleccion) p.seleccion = { a: p.seleccion.a, b: { p: h.i, i: c.i + c.lado } };
+      autoscroll(e);
+      return;
+    }
+    if (arrastre.tipo === "dibujo" || arrastre.tipo === "forma") {
+      const g = geo.pos[trazo.p];
+      const r = lienzo.getBoundingClientRect();
+      const x = Math.max(0, Math.min(paginas[trazo.p].w, (e.clientX - r.left - g.x) / esc));
+      const y = Math.max(0, Math.min(paginas[trazo.p].h, (e.clientY - r.top - g.y) / esc));
+      if (arrastre.tipo === "dibujo") {
+        const u = trazo.puntos.at(-1);
+        if (Math.hypot(x - u[0], y - u[1]) * esc > 1.5) trazo.puntos.push([x, y]);
+      } else {
+        trazo.hasta = [x, y];
+        trazo.puntos = forma(ajustes.forma, trazo.desde, trazo.hasta, e.shiftKey);
+      }
+    }
+  }
+
+  function autoscroll(e) {
+    const r = caja.getBoundingClientRect();
+    if (e.clientY < r.top + 30) caja.scrollTop -= 18;
+    else if (e.clientY > r.bottom - 30) caja.scrollTop += 18;
+  }
+
+  async function arriba_(e) {
+    const a = arrastre;
+    arrastre = null;
+    if (!a) return;
+    if (a.tipo === "mano") return void (cursor = herr === "mano" ? "grab" : "");
+    if (a.tipo === "enlace") {
+      if (Math.hypot(e.clientX - a.x, e.clientY - a.y) > 4) return;
+      if (a.l.p != null) v.irA = { pagina: a.l.p };
+      else if (a.l.url) invocar("abrir_url", { url: a.l.url }).catch((e) => avisar(String(e), "err"));
+      return;
+    }
+    if (a.tipo === "texto") {
+      const s = p.seleccion;
+      if (s && s.a.p === s.b.p && s.a.i === s.b.i) return void (p.seleccion = null);
+      if (s && ["resaltar", "subrayar", "tachar"].includes(herr)) {
+        const [x, y] = orden(s.a, s.b);
+        for (let i = x.p; i <= y.p; i++) {
+          const tx = await textoDe(p, i);
+          const rects = rectsDe(tx, i === x.p ? x.i : 0, i === y.p ? y.i : tx.t.length);
+          if (rects.length) await anotar(p, i, { k: "marca", tipo: herr, rects, color: herr === "resaltar" ? ajustes.color : colorTinta() });
+        }
+        p.seleccion = null;
+      }
+      return;
+    }
+    if (a.tipo === "dibujo" || a.tipo === "forma") {
+      const tr = trazo;
+      trazo = null;
+      const lineas = a.tipo === "dibujo" ? [simplificar(tr.puntos, 0.6 / Math.max(0.5, v.zoom))] : tr.puntos;
+      if (!lineas.length || lineas[0].length < 2) return;
+      await anotar(p, tr.p, { k: "trazos", trazos: lineas, color: colorTinta(), grosor: ajustes.grosor, caja: cajaDe(lineas, ajustes.grosor) });
+    }
+  }
+
+  // El amarillo del resaltador no sirve para dibujar: se pasa a tinta oscura.
+  const colorTinta = () => (ajustes.color.toLowerCase() === "#f5c518" ? "#c8102e" : ajustes.color);
+
+  function cajaDe(lineas, g) {
+    let c = [Infinity, Infinity, -Infinity, -Infinity];
+    for (const l of lineas) for (const [x, y] of l) c = [Math.min(c[0], x), Math.min(c[1], y), Math.max(c[2], x), Math.max(c[3], y)];
+    return [c[0] - g, c[1] - g, c[2] + g, c[3] + g];
+  }
+
+  // Quita puntos casi en línea recta (Ramer–Douglas–Peucker).
+  function simplificar(pts, tol) {
+    if (pts.length < 3) return pts;
+    const [a, b] = [pts[0], pts.at(-1)];
+    let max = 0, k = 0;
+    for (let i = 1; i < pts.length - 1; i++) {
+      const d = distLinea(pts[i], a, b);
+      if (d > max) (max = d), (k = i);
+    }
+    if (max <= tol) return [a, b];
+    return [...simplificar(pts.slice(0, k + 1), tol).slice(0, -1), ...simplificar(pts.slice(k), tol)];
+  }
+  function distLinea([x, y], [x1, y1], [x2, y2]) {
+    const dx = x2 - x1, dy = y2 - y1, l = Math.hypot(dx, dy);
+    return l ? Math.abs(dy * x - dx * y + x2 * y1 - y2 * x1) / l : Math.hypot(x - x1, y - y1);
+  }
+
+  function forma(tipo, [x0, y0], [x1, y1], cuadrar) {
+    if (cuadrar && tipo !== "flecha" && tipo !== "linea") {
+      const d = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0));
+      x1 = x0 + Math.sign(x1 - x0 || 1) * d;
+      y1 = y0 + Math.sign(y1 - y0 || 1) * d;
+    }
+    if (tipo === "rect") return [[[x0, y0], [x1, y0], [x1, y1], [x0, y1], [x0, y0]]];
+    if (tipo === "circulo") {
+      const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2, rx = Math.abs(x1 - x0) / 2, ry = Math.abs(y1 - y0) / 2;
+      return [Array.from({ length: 49 }, (_, k) => [cx + rx * Math.cos((k / 48) * 2 * Math.PI), cy + ry * Math.sin((k / 48) * 2 * Math.PI)])];
+    }
+    const linea = [[x0, y0], [x1, y1]];
+    if (tipo === "linea") return [linea];
+    const ang = Math.atan2(y1 - y0, x1 - x0), l = Math.min(14, Math.hypot(x1 - x0, y1 - y0) / 2);
+    const punta = (s) => [x1 - l * Math.cos(ang + s * 0.45), y1 - l * Math.sin(ang + s * 0.45)];
+    return [linea, [punta(1), [x1, y1], punta(-1)]];
+  }
+
+  async function ponerFirma(h) {
+    const f = ajustes.firma;
+    const ancho = 150, altoF = ancho * f.proporcion;
+    const x0 = Math.min(Math.max(0, h.x - ancho / 2), paginas[h.i].w - ancho), y0 = Math.min(Math.max(0, h.y - altoF / 2), paginas[h.i].h - altoF);
+    const trazos = f.trazos.map((l) => l.map(([x, y]) => [x0 + x * ancho, y0 + y * ancho]));
+    await anotar(p, h.i, { k: "trazos", trazos, color: "#1b1a19", grosor: 1.4, caja: cajaDe(trazos, 2) });
+    doc.herramienta = "seleccionar";
+  }
+
+  async function cerrarEditor(guardar) {
+    const ed = editor;
+    editor = null;
+    if (!guardar || !ed?.texto.trim()) return;
+    if (ed.tipo === "nota") await anotar(p, ed.p, { k: "nota", x: ed.x, y: ed.y, texto: ed.texto.trim(), color: ajustes.color });
+    else await anotar(p, ed.p, { k: "texto", x: ed.x, y: ed.y - 12, texto: ed.texto.replace(/\s+$/, ""), tam: 12, color: colorTinta() });
+  }
+
+  function teclas(e) {
+    if (e.target.closest("input, textarea")) return;
+    if (e.code === "Space" && !espacio && herr !== "mano") {
+      espacio = true;
+      cursor = "grab";
+      e.preventDefault();
+    }
+  }
+  function sueltaTecla(e) {
+    if (e.code === "Space") {
+      espacio = false;
+      cursor = "";
+    }
+  }
+
+  const g = (i) => geo.pos[i];
+  const visibleEn = (i) => {
+    const q = geo.pos[i];
+    return [Math.max(0, izq - q.x), Math.max(0, arriba - q.y), Math.min(q.w, izq + ancho - q.x), Math.min(q.h, arriba + alto - q.y)];
+  };
 </script>
+
+<svelte:window onkeydown={teclas} onkeyup={sueltaTecla} />
 
 <div
   class="visor mesa"
@@ -123,29 +487,77 @@
   bind:this={caja}
   bind:clientWidth={ancho}
   bind:clientHeight={alto}
-  onscroll={() => (arriba = caja.scrollTop)}
+  onscroll={() => ((arriba = caja.scrollTop), (izq = caja.scrollLeft))}
   onwheel={rueda}
   tabindex="-1"
 >
-  <div class="lienzo" style="height:{total}px; width:{anchoTotal}px">
-    {#each { length: rango[1] - rango[0] + 1 } as _, k (doc.actual.id + ":" + (rango[0] + k))}
-      {@const i = rango[0] + k}
-      {@const p = paginas[i]}
+  <div
+    class="lienzo"
+    bind:this={lienzo}
+    style="height:{geo.total}px; width:{anchoTotal}px; cursor:{cursor || 'default'}"
+    onpointerdown={abajo}
+    onpointermove={mover}
+    onpointerup={arriba_}
+    role="presentation"
+  >
+    {#each visibles as i (p.id + ":" + i)}
       <Pagina
-        id={doc.actual.id}
+        {p}
         {i}
-        pt={p}
-        w={p.w * esc}
-        h={p.h * esc}
-        x={(anchoTotal - p.w * esc) / 2}
-        y={tops[i]}
-        escala={tope(p)}
+        w={g(i).w}
+        h={g(i).h}
+        x={g(i).x}
+        y={g(i).y}
+        {esc}
+        escala={escalaImg || esc * dpr}
+        visible={visibleEn(i)}
+        resultados={resultados[i] ?? []}
+        actual={p.busqueda.actual}
+        sel={selRects[i] ?? []}
+        enlaces={herr === "seleccionar" ? (enlaces[i]?.l ?? []) : []}
       />
     {/each}
+
+    {#if trazo && trazo.puntos.length}
+      {@const q = g(trazo.p)}
+      <svg class="trazo" style="left:{q.x}px; top:{q.y}px; width:{q.w}px; height:{q.h}px" viewBox="0 0 {paginas[trazo.p].w} {paginas[trazo.p].h}">
+        {#each Array.isArray(trazo.puntos[0][0]) ? trazo.puntos : [trazo.puntos] as l}
+          <polyline points={l.map((pt) => pt.join(",")).join(" ")} fill="none" stroke={colorTinta()} stroke-width={ajustes.grosor} stroke-linecap="round" stroke-linejoin="round" />
+        {/each}
+      </svg>
+    {/if}
+
+    {#if editor}
+      {@const q = g(editor.p)}
+      <div class="editor flotante" class:nota={editor.tipo === "nota"} style="left:{q.x + editor.x * esc}px; top:{q.y + editor.y * esc}px" onpointerdown={(e) => e.stopPropagation()} role="presentation">
+        <!-- svelte-ignore a11y_autofocus -->
+        <textarea
+          bind:value={editor.texto}
+          autofocus
+          rows={editor.tipo === "nota" ? 4 : 2}
+          placeholder={editor.tipo === "nota" ? t("Escribe la nota…") : t("Escribe aquí…")}
+          onkeydown={(e) => {
+            if (e.key === "Escape") cerrarEditor(false);
+            if (e.key === "Enter" && e.ctrlKey) cerrarEditor(true);
+          }}
+        ></textarea>
+        <div class="pie">
+          <kbd>Ctrl Enter</kbd>
+          <button type="button" class="boton" onclick={() => cerrarEditor(false)}>{t("Cancelar")}</button>
+          <button type="button" class="boton principal" onclick={() => cerrarEditor(true)}>{t("Guardar")}</button>
+        </div>
+      </div>
+    {/if}
   </div>
 </div>
 
 <style>
   .visor { position: relative; flex: 1; min-width: 0; overflow: auto; outline: none; }
-  .lienzo { position: relative; }
+  .lienzo { position: relative; touch-action: none; }
+  .trazo { position: absolute; pointer-events: none; overflow: visible; }
+  .editor { position: absolute; z-index: 4; padding: 8px; width: 260px; display: flex; flex-direction: column; gap: 8px; }
+  .editor textarea { resize: vertical; border: 1px solid var(--line2); border-radius: 8px; background: var(--field); padding: 8px; font: 400 var(--fs-body)/1.4 var(--sans); outline: none; }
+  .editor textarea:focus { border-color: var(--ink3); }
+  .pie { display: flex; align-items: center; gap: 6px; justify-content: flex-end; }
+  .pie kbd { margin-right: auto; }
 </style>

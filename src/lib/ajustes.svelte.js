@@ -1,17 +1,26 @@
 // Ajustes que se recuerdan entre sesiones (tauri-plugin-store, ajustes.json).
-// El tema del primer fotograma lo pone Rust (window.__TEMA_INICIAL__) para que
-// no haya destello al abrir; aquí solo se guarda lo que cambia el usuario.
+// El tema y el idioma del primer fotograma los pone Rust (window.__INICIO__).
 
 export const enTauri = typeof window !== "undefined" && "__TAURI_INTERNALS__" in window;
+const inicio = window.__INICIO__ ?? {};
 
 export const ajustes = $state({
-  tema: window.__TEMA_INICIAL__ ?? "light",
+  tema: inicio.tema ?? "light",
+  idioma: inicio.idioma ?? "es",
   lateral: true,
+  panel: "miniaturas", // miniaturas | marcadores
   fondo: "puntos", // puntos | cuadricula | liso
+  herramientas: true,
+  color: "#f5c518",
+  grosor: 2,
+  forma: "rect",
+  firma: null, // trazos normalizados (0..1) de la firma guardada
+  recientes: [], // [{ ruta, nombre, pagina }]
 });
 
+export const fallo = inicio.fallo ?? null;
+
 let store = null;
-let cargado = false;
 
 export async function cargarAjustes() {
   document.documentElement.dataset.theme = ajustes.tema;
@@ -20,16 +29,18 @@ export async function cargarAjustes() {
   store = new LazyStore("ajustes.json");
   const guardados = await store.get("ajustes");
   if (guardados) Object.assign(ajustes, guardados, { tema: ajustes.tema });
-  cargado = true;
+  document.documentElement.lang = ajustes.idioma;
 }
 
+let espera;
 export function guardar() {
-  if (!store || !cargado) return;
-  store.set("ajustes", $state.snapshot(ajustes)).then(() => store.save());
+  if (!store) return;
+  clearTimeout(espera);
+  espera = setTimeout(() => store.set("ajustes", $state.snapshot(ajustes)).then(() => store.save()), 300);
 }
 
-export async function cambiarTema() {
-  const tema = ajustes.tema === "dark" ? "light" : "dark";
+export async function ponerTema(tema) {
+  if (tema === ajustes.tema) return;
   ajustes.tema = tema;
   guardar();
   const html = document.documentElement;
@@ -44,4 +55,12 @@ export async function cambiarTema() {
     const { getCurrentWindow } = await import("@tauri-apps/api/window");
     getCurrentWindow().setBackgroundColor(tema === "dark" ? [0x19, 0x18, 0x16, 255] : [0xf7, 0xf6, 0xf3, 255]);
   }
+}
+
+export const cambiarTema = () => ponerTema(ajustes.tema === "dark" ? "light" : "dark");
+
+export function ponerIdioma(i) {
+  ajustes.idioma = i;
+  document.documentElement.lang = i;
+  guardar();
 }

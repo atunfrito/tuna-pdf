@@ -1,0 +1,72 @@
+<script>
+  // Dibujar la firma una vez; se guarda (normalizada) y luego se pone con un clic.
+  import { ajustes, guardar } from "../lib/ajustes.svelte.js";
+  import { doc } from "../lib/pdf.svelte.js";
+  import { t } from "../lib/i18n.svelte.js";
+
+  let { oncerrar } = $props();
+  const W = 460, H = 180;
+  let trazos = $state([]);
+  let actual = null;
+  let svg;
+
+  function punto(e) {
+    const r = svg.getBoundingClientRect();
+    return [((e.clientX - r.left) / r.width) * W, ((e.clientY - r.top) / r.height) * H];
+  }
+  function abajo(e) {
+    svg.setPointerCapture(e.pointerId);
+    actual = [punto(e)];
+    trazos.push(actual);
+  }
+  function mover(e) {
+    if (!actual) return;
+    actual.push(punto(e));
+    trazos = trazos;
+  }
+
+  function usar() {
+    const pts = trazos.flat();
+    if (!pts.length) return;
+    const x0 = Math.min(...pts.map((p) => p[0])), x1 = Math.max(...pts.map((p) => p[0]));
+    const y0 = Math.min(...pts.map((p) => p[1])), y1 = Math.max(...pts.map((p) => p[1]));
+    const ancho = Math.max(1, x1 - x0);
+    ajustes.firma = {
+      trazos: trazos.filter((l) => l.length > 1).map((l) => l.map(([x, y]) => [(x - x0) / ancho, (y - y0) / ancho])),
+      proporcion: Math.max(0.05, (y1 - y0) / ancho),
+    };
+    guardar();
+    doc.herramienta = "firmar";
+    oncerrar();
+  }
+</script>
+
+<div class="velo" onclick={(e) => e.target === e.currentTarget && oncerrar()} role="presentation">
+  <div class="modal caja">
+    <h2>{t("Tu firma")}</h2>
+    <p class="pista">{t("Firma con el ratón o el lápiz")}</p>
+    <svg bind:this={svg} viewBox="0 0 {W} {H}" onpointerdown={abajo} onpointermove={mover} onpointerup={() => (actual = null)} role="presentation">
+      <line x1="30" x2={W - 30} y1={H - 40} y2={H - 40} class="guia" />
+      {#each trazos as l}
+        <polyline points={l.map((p) => p.join(",")).join(" ")} />
+      {/each}
+    </svg>
+    <div class="pie">
+      <button type="button" class="boton" onclick={() => (trazos = [])}>{t("Borrar")}</button>
+      <span class="hueco"></span>
+      <button type="button" class="boton" onclick={oncerrar}>{t("Cancelar")}</button>
+      <button type="button" class="boton principal" disabled={!trazos.length} onclick={usar}>{t("Usar firma")}</button>
+    </div>
+  </div>
+</div>
+
+<style>
+  .caja { width: 520px; padding: 20px 22px 18px; }
+  h2 { margin: 0; font-size: var(--fs-title); font-weight: 700; }
+  .pista { margin: 4px 0 14px; color: var(--ink2); }
+  svg { width: 100%; height: auto; display: block; background: var(--field); border-radius: 10px; box-shadow: inset 0 0 0 1px var(--line2); cursor: crosshair; touch-action: none; }
+  polyline { fill: none; stroke: var(--ink); stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+  .guia { stroke: var(--line2); stroke-dasharray: 4 5; }
+  .pie { display: flex; gap: 8px; margin-top: 16px; }
+  .hueco { flex: 1; }
+</style>
