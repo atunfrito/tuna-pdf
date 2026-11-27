@@ -179,7 +179,7 @@
 
   /* La barra flotante de selección de tuna-fonts. */
   .barra {
-    position: sticky; left: 50%; bottom: 20px; translate: -50% 0; width: max-content; z-index: 6;
+    position: sticky; bottom: 20px; margin: 0 auto; width: max-content; z-index: 6;
     display: flex; align-items: center; gap: 2px; padding: 5px; border-radius: 14px; background: var(--win); color: var(--ink);
     box-shadow: 0 14px 34px rgba(0, 0, 0, 0.16), 0 0 0 1px var(--line2); animation: tf-up .22s cubic-bezier(.2, .9, .3, 1); white-space: nowrap;
   }

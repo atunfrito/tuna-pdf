@@ -32,8 +32,9 @@ export function rectsDe(tx, a, b) {
   const out = [];
   let cur = null;
   for (let i = a; i < b; i++) {
+    // Los espacios que añade PDFium no tienen caja: no cortan la línea, el salto sí.
     if (vacia(r, i)) {
-      cur = null;
+      if (tx.t[i] === "\n") cur = null;
       continue;
     }
     const q = [r[i * 4], r[i * 4 + 1], r[i * 4 + 2], r[i * 4 + 3]];
@@ -71,5 +72,6 @@ export function linea(tx, i) {
 
 /** Texto limpio de [a, b): sin guiones de partir palabra al final de línea. */
 export function textoEntre(tx, a, b) {
-  return tx.t.slice(a, b).join("").replace(/\r/g, "").replace(/-\n(?=\p{Ll})/gu, "");
+  // PDFium marca cada salto con dos caracteres (\r\n → aquí \n\n): se deja uno.
+  return tx.t.slice(a, b).join("").replace(/\r/g, "").replace(/\n{2}/g, "\n").replace(/-\n(?=\p{Ll})/gu, "");
 }

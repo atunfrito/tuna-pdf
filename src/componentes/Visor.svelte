@@ -239,6 +239,10 @@
   let arrastre = null;
   let trazo = $state(null); // dibujo o forma en curso: { p, puntos } en puntos de vista
   let editor = $state(null); // { tipo: nota|texto, p, x, y, texto }
+  let campoEditor = $state();
+  $effect(() => {
+    if (editor && campoEditor) requestAnimationFrame(() => campoEditor?.focus());
+  });
   let cursor = $state("");
   let movido = $state(null); // anotación que se arrastra: { pg, i, dx, dy }
 
@@ -338,6 +342,7 @@
     }
     if (herr === "goma") return borrarAnotacion(p, h.i, h.x, h.y);
     if (herr === "nota" || herr === "texto") {
+      e.preventDefault(); // que el foco no se vaya al visor
       editor = { tipo: herr, p: h.i, x: h.x, y: h.y, texto: "" };
       return;
     }
@@ -648,6 +653,7 @@
       <div class="editor flotante" class:nota={editor.tipo === "nota"} style="left:{q.x + editor.x * esc}px; top:{q.y + editor.y * esc}px" onpointerdown={(e) => e.stopPropagation()} role="presentation">
         <!-- svelte-ignore a11y_autofocus -->
         <textarea
+          bind:this={campoEditor}
           bind:value={editor.texto}
           autofocus
           rows={editor.tipo === "nota" ? 4 : 2}
@@ -679,7 +685,7 @@
   .anot { position: absolute; z-index: 2; cursor: move; border-radius: 3px; transition: box-shadow .15s; }
   .anot:hover, .anot.moviendo { box-shadow: 0 0 0 1.5px var(--ink2); }
   .tachon { position: absolute; z-index: 2; background: #000; pointer-events: none; opacity: .85; }
-  .medida { fill: rgba(27, 26, 25, 0.06); stroke: var(--ink); stroke-width: 1.5; stroke-dasharray: 5 4; vector-effect: non-scaling-stroke; }
+  .medida { fill: rgba(27, 26, 25, 0.06); stroke: #1b1a19; stroke-width: 1.5; stroke-dasharray: 5 4; vector-effect: non-scaling-stroke; }
   .cota {
     position: absolute; z-index: 3; translate: -50% -50%; padding: 2px 8px; border-radius: 999px; pointer-events: none; white-space: nowrap;
     background: var(--ink); color: var(--win); font: 600 var(--fs-meta) var(--sans); box-shadow: var(--pastilla);
