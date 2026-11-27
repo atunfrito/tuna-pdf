@@ -1,0 +1,146 @@
+/* Paleta de tuna-fonts (tuna-mono). Los colores no se inventan: solo estos. */
+:root {
+  --win: #f7f6f3; --side: #efede9; --field: #ffffff;
+  --ink: #1b1a19; --ink2: rgba(27, 26, 25, 0.62); --ink3: rgba(27, 26, 25, 0.42);
+  --line: rgba(27, 26, 25, 0.08); --line2: rgba(27, 26, 25, 0.18);
+  --hov: rgba(27, 26, 25, 0.035); --chip: rgba(27, 26, 25, 0.06);
+  --sel: rgba(200, 16, 46, 0.055); --off: rgba(27, 26, 25, 0.4);
+  --red: #c8102e;
+  --ok: #2f7a4c; --warn: #b7791f;
+  --velo: rgba(15, 14, 13, 0.32);
+
+  /* Escala tipográfica de la interfaz. Cinco pasos, no más: los tamaños de
+     display (20/26/30/32/34/64) van aparte y se quedan literales. */
+  --fs-meta: 11px;     /* nombres de archivo, recuentos, versión, avisos legales */
+  --fs-small: 12px;    /* pistas, pastillas, meta, controles segmentados */
+  --fs-body: 13px;     /* texto corriente y etiquetas de fila */
+  --fs-lead: 15px;     /* lectura: muestra del comparador */
+  --fs-title: 18px;    /* título de página y del modal */
+
+  --pastilla: 0 1px 2px rgba(0, 0, 0, 0.14);
+  --flotante: 0 12px 30px rgba(0, 0, 0, 0.2), 0 0 0 1px var(--line2);
+  --desliza: left 0.26s cubic-bezier(0.3, 1.25, 0.5, 1);
+
+  --sans: Archivo, "Segoe UI", sans-serif;
+  --mono: "JetBrains Mono", Consolas, monospace;
+  --mano: "Gochi Hand", cursive;
+  color-scheme: light;
+}
+:root[data-theme="dark"] {
+  --win: #191816; --side: #1f1e1b; --field: #232220;
+  --ink: #eeece8; --ink2: rgba(238, 236, 232, 0.62); --ink3: rgba(238, 236, 232, 0.4);
+  --line: rgba(238, 236, 232, 0.07); --line2: rgba(238, 236, 232, 0.16);
+  --hov: rgba(238, 236, 232, 0.04); --chip: rgba(238, 236, 232, 0.08);
+  --sel: rgba(229, 56, 74, 0.08); --off: rgba(238, 236, 232, 0.36);
+  --red: #e5384a;
+  --pastilla: 0 1px 2px rgba(0, 0, 0, 0.3);
+  color-scheme: dark;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; overflow: hidden; }
+body {
+  background: var(--win);
+  color: var(--ink);
+  font: 400 var(--fs-body)/1.35 var(--sans);
+  -webkit-font-smoothing: antialiased;
+  user-select: none;
+  cursor: default;
+  transition: background-color 0.3s, color 0.3s;
+}
+input, textarea { user-select: text; }
+button, input, textarea { font: inherit; color: inherit; }
+button { cursor: pointer; }
+a { color: var(--red); }
+input::placeholder { color: var(--ink3); }
+::selection { background: var(--red); color: #fff; }
+
+/* Sin aro ni subrayado al pulsar con el ratón: solo con teclado. */
+button:focus, a:focus, input:focus { outline: none; }
+button:focus-visible, a:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+
+* { scrollbar-width: thin; scrollbar-color: var(--line2) transparent; }
+
+svg.lucide { display: block; flex: none; }
+
+.etiqueta {
+  font-size: var(--fs-meta); font-weight: 600; letter-spacing: 0.1em;
+  text-transform: uppercase; color: var(--ink3);
+}
+.marca { font-family: var(--mano); line-height: 1; letter-spacing: 0.01em; }
+.marca i { font-style: normal; color: var(--red); }
+.num { font-variant-numeric: tabular-nums; }
+
+@keyframes tf-fade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes tf-up { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+@keyframes tf-key { 0% { opacity: 0; transform: scale(0.86) translateY(10px); } 60% { opacity: 1; transform: scale(1.02); } 100% { transform: none; } }
+
+/* Ayudas al pasar el ratón (src/lib/ayudas.js): pastilla de tinta, pequeña y tranquila. */
+.ayuda {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 100;
+  max-width: 260px;
+  padding: 5px 9px;
+  border-radius: 7px;
+  background: var(--ink);
+  color: var(--win);
+  font: 600 var(--fs-small)/1.35 var(--sans);
+  letter-spacing: 0.005em;
+  white-space: normal;
+  pointer-events: none;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.18);
+  opacity: 0;
+  translate: 0 -3px;
+  transition: opacity 0.15s ease-out, translate 0.15s ease-out;
+}
+.ayuda.arriba { translate: 0 3px; }
+.ayuda.vista { opacity: 1; translate: 0 0; }
+
+/* Cambio de tema de golpe (ver ajustes.svelte.js); el interruptor sí se desliza. */
+.cambiando-tema *:not(.pastilla),
+.cambiando-tema *::before,
+.cambiando-tema *::after { transition: none !important; }
+/* La pastilla de los selectores sigue deslizándose, pero su color cambia de golpe:
+   si no, durante el cambio de tema se veía un momento negra en claro (o blanca en oscuro). */
+.cambiando-tema .pastilla { transition: var(--desliza) !important; }
+/* El fundido del cambio de tema (ver ajustes.svelte.js). */
+::view-transition-old(root),
+::view-transition-new(root) { animation-duration: 0.35s; animation-timing-function: ease; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* ---- Lector ------------------------------------------------------------
+   El fondo del visor viene de tuna-read (el prototipo): puntos o cuadrícula
+   suaves con un poco de grano, para que las páginas floten encima. */
+:root { --mesa: #ebe8e2; --dots: rgba(27, 26, 25, 0.09); --hoja: 0 1px 2px rgba(0,0,0,.08), 0 6px 22px rgba(0,0,0,.09); }
+:root[data-theme="dark"] { --mesa: #121110; --dots: rgba(238, 236, 232, 0.07); --hoja: 0 1px 2px rgba(0,0,0,.5), 0 8px 28px rgba(0,0,0,.45); }
+.mesa { background-color: var(--mesa); }
+.mesa[data-fondo="puntos"] { background-image: radial-gradient(var(--dots) 1.3px, transparent 1.5px); background-size: 26px 26px; }
+.mesa[data-fondo="cuadricula"] {
+  background-image: linear-gradient(var(--dots) 1px, transparent 1px), linear-gradient(90deg, var(--dots) 1px, transparent 1px);
+  background-size: 32px 32px;
+}
+.grano::after {
+  z-index: 70;
+  content: ""; position: fixed; inset: 0; pointer-events: none; opacity: 0.05; mix-blend-mode: overlay;
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='180' height='180'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+}
+
+/* Botón de icono de las barras: gris tranquilo, el rojo solo para lo activo. */
+.ico {
+  height: 30px; min-width: 30px; padding: 0 7px; display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  border: 0; border-radius: 8px; background: transparent; color: var(--ink2); transition: background-color .15s, color .15s;
+}
+.ico:hover { background: var(--chip); color: var(--ink); }
+.ico:active { background: var(--line2); }
+.ico:disabled { opacity: .35; pointer-events: none; }
+.ico.activo { color: var(--red); background: var(--sel); }
+.sep { width: 1px; height: 18px; background: var(--line2); margin: 0 4px; flex: none; }
