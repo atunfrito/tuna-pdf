@@ -4,7 +4,8 @@
   // que un PDF de 3000 páginas cuesta lo mismo que uno de 3. Aquí también vive
   // todo lo que se hace con el ratón: seleccionar, anotar, dibujar, enlaces.
   import Pagina from "./Pagina.svelte";
-  import { doc, ponerZoom, ZOOM_MIN, ZOOM_MAX, textoDe, enlacesDe, anotar, borrarAnotacion, avisar, invocar, recordarPagina } from "../lib/pdf.svelte.js";
+  import { doc, ponerZoom, ZOOM_MIN, ZOOM_MAX, textoDe, enlacesDe, anotar, borrarAnotacion, avisar, invocar, recordarPagina, cambiar } from "../lib/pdf.svelte.js";
+  import Campos from "./Campos.svelte";
   import { ajustes } from "../lib/ajustes.svelte.js";
   import { caracterEn, rectsDe, palabra, linea, textoEntre, hayTexto } from "../lib/seleccion.js";
   import { t } from "../lib/i18n.svelte.js";
@@ -166,6 +167,18 @@
     }
   });
 
+  // ---- Campos de formulario y anotaciones que se pueden mover -----------------
+  let campos = $state({});
+  let anots = $state({});
+  $effect(() => {
+    const ver = `${p.revDoc}:${p.version}`;
+    for (const i of visibles) {
+      const clave = `${ver}:${p.rev[i]}`;
+      if (campos[i]?.clave !== clave) invocar("campos", { id: p.id, p: i }).then((l) => (campos[i] = { clave, l })).catch(() => {});
+      if (anots[i]?.clave !== clave) invocar("comentarios", { id: p.id, p: i }).then((l) => (anots[i] = { clave, l: l.filter((a) => a.movible) })).catch(() => {});
+    }
+  });
+
   // ---- Búsqueda: resultados por página --------------------------------------
   const resultados = $derived.by(() => {
     const out = {};
@@ -227,6 +240,29 @@
   let trazo = $state(null); // dibujo o forma en curso: { p, puntos } en puntos de vista
   let editor = $state(null); // { tipo: nota|texto, p, x, y, texto }
   let cursor = $state("");
+  let movido = $state(null); // anotación que se arrastra: { pg, i, dx, dy }
+
+  function empezarMover(e, pg, a) {
+    if (e.button !== 0 || herr !== "seleccionar") return;
+    e.stopPropagation();
+    arrastre = { tipo: "mover", pg, i: a.i, x: e.clientX, y: e.clientY, dx: 0, dy: 0 };
+    movido = { ...arrastre };
+    capturar(e);
+  }
+
+  /** Medida en mm, cm o m (y áreas) con la escala del plano. */
+  const MM = 25.4 / 72;
+  const num = (v, d) => v.toLocaleString(ajustes.idioma, { maximumFractionDigits: d });
+  function textoMedida(m) {
+    const k = MM * (ajustes.escala || 1);
+    const [x0, y0] = m.a, [x1, y1] = m.b;
+    if (m.caja) {
+      const a = Math.abs(x1 - x0) * Math.abs(y1 - y0) * k * k;
+      return a >= 1e6 ? `${num(a / 1e6, 3)} m²` : `${num(a / 100, 1)} cm²`;
+    }
+    const d = Math.hypot(x1 - x0, y1 - y0) * k;
+    return d >= 1000 ? `${num(d / 1000, 3)} m` : d >= 100 ? `${num(d / 10, 1)} cm` : `${num(d, 1)} mm`;
+  }
 
   /** Página y punto (en puntos de vista) bajo el ratón. */
   function enPagina(e, soloDentro = true) {
@@ -295,6 +331,11 @@
       arrastre = { tipo: "forma" };
       return capturar(e);
     }
+    if (herr === "tachar_seguro" || herr === "medir") {
+      trazo = { p: h.i, desde: [h.x, h.y], hasta: [h.x, h.y], caja: herr === "tachar_seguro" || e.shiftKey };
+      arrastre = { tipo: herr };
+      return capturar(e);
+    }
     if (herr === "goma") return borrarAnotacion(p, h.i, h.x, h.y);
     if (herr === "nota" || herr === "texto") {
       editor = { tipo: herr, p: h.i, x: h.x, y: h.y, texto: "" };
@@ -321,7 +362,7 @@
         const tx = h && p.textos.has(h.i) ? await p.textos.get(h.i) : null;
         if (h && !tx) textoDe(p, h.i);
         cursor = tx && hayTexto(tx, h.x, h.y) ? "text" : "default";
-      } else if (["dibujar", "forma", "nota", "texto", "firmar"].includes(herr)) cursor = "crosshair";
+      } else if (["dibujar", "forma", "nota", "texto", "firmar", "tachar_seguro", "medir"].includes(herr)) cursor = "crosshair";
       else if (herr === "goma") cursor = "cell";
       return;
     }
@@ -341,12 +382,21 @@
       autoscroll(e);
       return;
     }
-    if (arrastre.tipo === "dibujo" || arrastre.tipo === "forma") {
+    if (arrastre.tipo === "mover") {
+      arrastre.dx = (e.clientX - arrastre.x) / esc;
+      arrastre.dy = (e.clientY - arrastre.y) / esc;
+      movido = { ...arrastre };
+      return;
+    }
+    if (["dibujo", "forma", "tachar_seguro", "medir"].includes(arrastre.tipo)) {
       const g = geo.pos[trazo.p];
       const r = lienzo.getBoundingClientRect();
       const x = Math.max(0, Math.min(paginas[trazo.p].w, (e.clientX - r.left - g.x) / esc));
       const y = Math.max(0, Math.min(paginas[trazo.p].h, (e.clientY - r.top - g.y) / esc));
-      if (arrastre.tipo === "dibujo") {
+      if (arrastre.tipo === "tachar_seguro" || arrastre.tipo === "medir") {
+        trazo.hasta = [x, y];
+        trazo.caja = arrastre.tipo === "tachar_seguro" || e.shiftKey;
+      } else if (arrastre.tipo === "dibujo") {
         const u = trazo.puntos.at(-1);
         if (Math.hypot(x - u[0], y - u[1]) * esc > 1.5) trazo.puntos.push([x, y]);
       } else {
@@ -385,6 +435,24 @@
         }
         p.seleccion = null;
       }
+      return;
+    }
+    if (a.tipo === "mover") {
+      movido = null;
+      if (Math.abs(a.dx ?? 0) + Math.abs(a.dy ?? 0) > 0.5) {
+        await cambiar(p, "mover_anotacion", { p: a.pg, i: a.i, dx: a.dx, dy: a.dy }, { pagina: a.pg });
+      }
+      return;
+    }
+    if (a.tipo === "tachar_seguro" || a.tipo === "medir") {
+      const tr = trazo;
+      trazo = null;
+      const [x0, y0] = tr.desde, [x1, y1] = tr.hasta;
+      if (Math.hypot(x1 - x0, y1 - y0) < 2) return;
+      if (a.tipo === "tachar_seguro") {
+        const r = [Math.min(x0, x1), Math.min(y0, y1), Math.max(x0, x1), Math.max(y0, y1)];
+        p.tachones = { ...p.tachones, [tr.p]: [...(p.tachones[tr.p] ?? []), r] };
+      } else p.medidas = [...p.medidas, { p: tr.p, a: tr.desde, b: tr.hasta, caja: tr.caja }];
       return;
     }
     if (a.tipo === "dibujo" || a.tipo === "forma") {
@@ -481,9 +549,21 @@
 
 <svelte:window onkeydown={teclas} onkeyup={sueltaTecla} />
 
+{#snippet medida(m, q, i)}
+  <svg class="trazo" style="left:{q.x}px; top:{q.y}px; width:{q.w}px; height:{q.h}px" viewBox="0 0 {paginas[i].w} {paginas[i].h}">
+    {#if m.caja}
+      <rect class="medida" x={Math.min(m.a[0], m.b[0])} y={Math.min(m.a[1], m.b[1])} width={Math.abs(m.b[0] - m.a[0])} height={Math.abs(m.b[1] - m.a[1])} />
+    {:else}
+      <line class="medida" x1={m.a[0]} y1={m.a[1]} x2={m.b[0]} y2={m.b[1]} />
+    {/if}
+  </svg>
+  <span class="cota num" style="left:{q.x + ((m.a[0] + m.b[0]) / 2) * esc}px; top:{q.y + ((m.a[1] + m.b[1]) / 2) * esc}px">{textoMedida(m)}</span>
+{/snippet}
+
 <div
   class="visor mesa"
   data-fondo={ajustes.fondo}
+  data-lectura={ajustes.lectura}
   bind:this={caja}
   bind:clientWidth={ancho}
   bind:clientHeight={alto}
@@ -518,13 +598,49 @@
       />
     {/each}
 
-    {#if trazo && trazo.puntos.length}
+    {#if trazo?.puntos?.length}
       {@const q = g(trazo.p)}
       <svg class="trazo" style="left:{q.x}px; top:{q.y}px; width:{q.w}px; height:{q.h}px" viewBox="0 0 {paginas[trazo.p].w} {paginas[trazo.p].h}">
         {#each Array.isArray(trazo.puntos[0][0]) ? trazo.puntos : [trazo.puntos] as l}
           <polyline points={l.map((pt) => pt.join(",")).join(" ")} fill="none" stroke={colorTinta()} stroke-width={ajustes.grosor} stroke-linecap="round" stroke-linejoin="round" />
         {/each}
       </svg>
+    {/if}
+
+    {#each visibles as i (i)}
+      {@const q = g(i)}
+      {#if herr === "seleccionar" && campos[i]?.l.length}
+        <Campos {p} pagina={i} campos={campos[i].l} {esc} x={q.x} y={q.y} />
+      {/if}
+      {#if herr === "seleccionar"}
+        {#each anots[i]?.l ?? [] as a (a.i)}
+          {@const mv = movido && movido.pg === i && movido.i === a.i ? movido : null}
+          <span
+            class="anot"
+            class:moviendo={mv}
+            style="left:{q.x + (a.r[0] + (mv?.dx ?? 0)) * esc}px; top:{q.y + (a.r[1] + (mv?.dy ?? 0)) * esc}px; width:{(a.r[2] - a.r[0]) * esc}px; height:{(a.r[3] - a.r[1]) * esc}px"
+            onpointerdown={(e) => empezarMover(e, i, a)}
+            title={a.texto || ""}
+            role="presentation"
+          ></span>
+        {/each}
+      {/if}
+      {#each p.tachones[i] ?? [] as r}
+        <span class="tachon" style="left:{q.x + r[0] * esc}px; top:{q.y + r[1] * esc}px; width:{(r[2] - r[0]) * esc}px; height:{(r[3] - r[1]) * esc}px"></span>
+      {/each}
+      {#each p.medidas.filter((m) => m.p === i) as m}
+        {@render medida(m, q, i)}
+      {/each}
+    {/each}
+
+    {#if trazo?.desde && (doc.herramienta === "tachar_seguro" || doc.herramienta === "medir")}
+      {@const q = g(trazo.p)}
+      {@const m = { a: trazo.desde, b: trazo.hasta, caja: trazo.caja }}
+      {#if doc.herramienta === "tachar_seguro"}
+        <span class="tachon" style="left:{q.x + Math.min(m.a[0], m.b[0]) * esc}px; top:{q.y + Math.min(m.a[1], m.b[1]) * esc}px; width:{Math.abs(m.b[0] - m.a[0]) * esc}px; height:{Math.abs(m.b[1] - m.a[1]) * esc}px"></span>
+      {:else}
+        {@render medida(m, q, trazo.p)}
+      {/if}
     {/if}
 
     {#if editor}
@@ -560,4 +676,12 @@
   .editor textarea:focus { border-color: var(--ink3); }
   .pie { display: flex; align-items: center; gap: 6px; justify-content: flex-end; }
   .pie kbd { margin-right: auto; }
+  .anot { position: absolute; z-index: 2; cursor: move; border-radius: 3px; transition: box-shadow .15s; }
+  .anot:hover, .anot.moviendo { box-shadow: 0 0 0 1.5px var(--ink2); }
+  .tachon { position: absolute; z-index: 2; background: #000; pointer-events: none; opacity: .85; }
+  .medida { fill: rgba(27, 26, 25, 0.06); stroke: var(--ink); stroke-width: 1.5; stroke-dasharray: 5 4; vector-effect: non-scaling-stroke; }
+  .cota {
+    position: absolute; z-index: 3; translate: -50% -50%; padding: 2px 8px; border-radius: 999px; pointer-events: none; white-space: nowrap;
+    background: var(--ink); color: var(--win); font: 600 var(--fs-meta) var(--sans); box-shadow: var(--pastilla);
+  }
 </style>

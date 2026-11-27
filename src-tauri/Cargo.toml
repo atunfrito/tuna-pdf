@@ -21,6 +21,13 @@ serde_json = "1"
 winreg = "0.56"
 # PDFium (el motor de PDF de Chrome, BSD) a través de pdfium-render; el .dll va en pdfium/bin.
 pdfium-render = { version = "0.9.6" }
+# Lo que PDFium no sabe hacer (metadatos, marcadores, etiquetas, capas, cifrar,
+# comprimir, firma digital) se hace sobre los bytes guardados con lopdf.
+lopdf = "0.47"
+image = { version = "0.25", default-features = false, features = ["png", "jpeg"] }
+getrandom = "0.3"
+# OCR de Windows (Windows.Media.Ocr) y firma con los certificados del sistema.
+windows = { version = "0.62", features = ["Media_Ocr", "Graphics_Imaging", "Storage_Streams", "Globalization", "Foundation", "Foundation_Collections", "Security_Cryptography", "Win32_Security_Cryptography", "Win32_Security_Cryptography_UI", "Win32_Foundation", "Win32_UI_WindowsAndMessaging", "Win32_System_WinRT"] }
 
 [profile.dev.package."*"]
 opt-level = 2

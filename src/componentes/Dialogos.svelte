@@ -87,6 +87,14 @@
           onelegir={(v) => ((ajustes.fondo = v), guardar())}
         />
       </div>
+      <div class="ajuste">
+        <span class="etiqueta">{t("Colores de lectura")}</span>
+        <Segmentado
+          opciones={[{ valor: "normal", etiqueta: t("Normal") }, { valor: "sepia", etiqueta: t("Sepia") }, { valor: "noche", etiqueta: t("Noche") }, { valor: "gris", etiqueta: t("Gris") }]}
+          valor={ajustes.lectura}
+          onelegir={(v) => ((ajustes.lectura = v), guardar())}
+        />
+      </div>
       <div class="acerca">
         <span class="marca logo">tuna-read<i>.</i></span>
         <p>{t("Lector de PDF rápido y bonito.")} <span class="mono">v0.1.0</span></p>

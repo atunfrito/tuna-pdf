@@ -45,6 +45,9 @@ function nuevaPestana(r) {
     textos: new Map(), // caché de texto por página (no reactiva)
     enlaces: new Map(),
     estado: { sucio: false, deshacer: false, rehacer: false },
+    version: 0, // sube con cada cambio: los paneles vuelven a leer
+    tachones: {}, // página → rectángulos pendientes de tachar de verdad
+    medidas: [], // líneas y áreas medidas (solo en pantalla)
     vista: { zoom: 1, ajuste: "ancho", pagina: 0, modo: "continua", irA: null },
     seleccion: null, // { a: {p, i}, b: {p, i} } en índices de carácter
     busqueda: { q: "", mayus: false, entera: false, resultados: [], actual: -1, buscando: false },
@@ -312,3 +315,51 @@ export async function unirPdfs() {
     fallo(e);
   }
 }
+
+// ---- Funciones avanzadas (src-tauri/src/comandos.rs) ----------------------------
+
+/** Tras un cambio hecho con lopdf: páginas, marcadores y título nuevos. */
+function aplicarDoc(p, r) {
+  p.marcadores = r.doc.marcadores;
+  p.titulo = r.doc.titulo;
+  todasNuevas(p, r.doc.paginas);
+  ponerEstado(p, r.estado);
+}
+
+function ponerEstado(p, e) {
+  p.estado = { sucio: e.sucio, deshacer: e.deshacer, rehacer: e.rehacer };
+  if (e.paginas) todasNuevas(p, e.paginas);
+}
+
+/** Llama a un comando que cambia el documento; los errores salen como aviso. */
+export async function cambiar(p, cmd, args = {}, { todas = false, pagina = null } = {}) {
+  try {
+    const r = await invocar(cmd, { id: p.id, ...args });
+    if (r?.doc) aplicarDoc(p, r);
+    else if (r?.estado) ponerEstado(p, r.estado);
+    else if (r && "sucio" in r) ponerEstado(p, r);
+    if (pagina != null) tocada(p, pagina);
+    if (todas) todasNuevas(p);
+    p.version = (p.version ?? 0) + 1; // para que los paneles se refresquen
+    return r ?? true;
+  } catch (e) {
+    fallo(e);
+    return null;
+  }
+}
+
+export const marcarTocada = tocada;
+export const marcarTodas = todasNuevas;
+
+/** Elegir una carpeta. */
+export async function pedirCarpeta() {
+  const { open } = await import("@tauri-apps/plugin-dialog");
+  return open({ directory: true });
+}
+
+export async function pedirGuardar(nombre, ext = "pdf", desc = "PDF") {
+  const { save } = await import("@tauri-apps/plugin-dialog");
+  return save({ defaultPath: nombre, filters: [{ name: desc, extensions: [ext] }] });
+}
+
+export const tamTexto = (b) => (b > 1 << 20 ? `${(b / (1 << 20)).toFixed(1)} MB` : `${Math.max(1, Math.round(b / 1024))} KB`);

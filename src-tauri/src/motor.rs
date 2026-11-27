@@ -13,6 +13,11 @@ use std::{
 };
 
 use pdfium_render::prelude::*;
+
+pub mod mas;
+#[cfg(test)]
+mod pruebas;
+pub use mas::Proteger;
 use serde::{Deserialize, Serialize};
 
 static PDFIUM: OnceLock<Pdfium> = OnceLock::new();
@@ -50,6 +55,8 @@ const MAX_BYTES_DESHACER: usize = 400 << 20;
 pub struct Doc {
     pdf: PdfDocument<'static>,
     clave: Option<String>,
+    /// Qué hacer con la contraseña al guardar (se mantiene entre guardados).
+    proteger: Proteger,
     deshacer: Vec<Vec<u8>>,
     rehacer: Vec<Vec<u8>>,
     pub sucio: bool,
@@ -181,7 +188,7 @@ impl Motor {
             marcadores: marcadores(pdf.bookmarks().root(), 0),
             titulo: pdf.metadata().get(PdfDocumentMetadataTagType::Title).map(|t| t.value().trim().to_string()).filter(|t| !t.is_empty()),
         };
-        self.docs.lock().unwrap().insert(id, Doc { pdf, clave, deshacer: vec![], rehacer: vec![], sucio: false });
+        self.docs.lock().unwrap().insert(id, Doc { proteger: if clave.is_some() { Proteger::Mantener } else { Proteger::Nada }, pdf, clave, deshacer: vec![], rehacer: vec![], sucio: false });
         Ok(abierto)
     }
 
@@ -481,7 +488,8 @@ impl Motor {
         self.con(id, |d| {
             // Se escribe a un temporal y luego se cambia: si algo falla, el original sigue intacto.
             let tmp = format!("{ruta}.tuna-tmp");
-            d.pdf.save_to_file(&tmp).map_err(err)?;
+            let bytes = d.bytes_para_guardar()?;
+            std::fs::write(&tmp, bytes).map_err(err)?;
             std::fs::rename(&tmp, ruta).map_err(|e| {
                 let _ = std::fs::remove_file(&tmp);
                 err(e)

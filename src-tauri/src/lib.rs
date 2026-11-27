@@ -5,7 +5,10 @@
 //! devuelve un BMP (la página entera o un trozo, para zoom grande). `rev` solo
 //! sirve para que el navegador no use una imagen vieja tras editar.
 
+mod comandos;
+mod extras;
 mod motor;
+mod win;
 
 use std::path::{Path, PathBuf};
 
@@ -221,7 +224,12 @@ pub fn run() {
         })
         .invoke_handler(tauri::generate_handler![
             abrir, cerrar, texto, buscar, enlaces, anotar, borrar_anotacion, paginas_op, deshacer, estado_doc, guardar, extraer, unir,
-            propiedades, info_archivo, mostrar_en_carpeta, abrir_url, archivos_iniciales
+            propiedades, info_archivo, mostrar_en_carpeta, abrir_url, archivos_iniciales,
+            comandos::poner_metadatos, comandos::poner_marcadores, comandos::poner_etiquetas, comandos::capas, comandos::poner_capas,
+            comandos::proteger, comandos::protegido, comandos::comprimir, comandos::campos, comandos::poner_campo, comandos::borrar_formulario,
+            comandos::comentarios, comandos::editar_comentario, comandos::borrar_anotacion_i, comandos::mover_anotacion, comandos::ocr,
+            comandos::redactar, comandos::dividir, comandos::exportar_imagenes, comandos::exportar_texto, comandos::adjuntos,
+            comandos::guardar_adjunto, comandos::anadir_adjunto, comandos::borrar_adjunto, comandos::firmas, comandos::firmar_digital
         ])
         .setup(move |app| {
             let datos = app.path().app_data_dir().unwrap_or_default();

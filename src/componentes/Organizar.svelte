@@ -2,8 +2,9 @@
   // Organizar páginas: todas a la vista como cartas sobre la mesa. Se eligen
   // (clic, Ctrl clic, Shift clic) y se giran, borran, mueven (arrastrando),
   // se insertan en blanco o de otro PDF, o se sacan a un PDF nuevo.
-  import { RotateCcw, RotateCw, Trash2, FilePlus2, FileInput, FileOutput, X } from "@lucide/svelte";
-  import { doc, opPaginas, urlPagina, invocar, avisar, irA } from "../lib/pdf.svelte.js";
+  import { RotateCcw, RotateCw, Trash2, FilePlus2, FileInput, FileOutput, X, ListOrdered } from "@lucide/svelte";
+  import Segmentado from "./Segmentado.svelte";
+  import { doc, opPaginas, urlPagina, invocar, avisar, irA, cambiar } from "../lib/pdf.svelte.js";
   import { ajustes } from "../lib/ajustes.svelte.js";
   import { t } from "../lib/i18n.svelte.js";
 
@@ -78,6 +79,14 @@
     destino = e.clientX < r.left + r.width / 2 ? i : i + 1;
   }
 
+  // Numeración (etiquetas de página) desde la primera elegida.
+  let numerar = $state(false);
+  let num = $state({ estilo: "D", prefijo: "", inicio: 1 });
+  async function aplicarNumeracion() {
+    numerar = false;
+    await cambiar(p, "poner_etiquetas", { desde: lista[0] ?? 0, estilo: num.estilo, prefijo: num.prefijo, inicio: Number(num.inicio) || 1 });
+  }
+
   function teclas(e) {
     if (e.target.closest("input, textarea")) return;
     if (e.key === "Delete") borrar();
@@ -129,6 +138,23 @@
     <button type="button" onclick={blanca}><FilePlus2 size={15} strokeWidth={1.9} />{t("Página en blanco")}</button>
     <button type="button" onclick={insertar}><FileInput size={15} strokeWidth={1.9} />{t("Insertar PDF")}</button>
     <button type="button" onclick={extraer} disabled={!lista.length}><FileOutput size={15} strokeWidth={1.9} />{t("Extraer a un PDF nuevo")}</button>
+    <span class="pop">
+      <button type="button" onclick={() => (numerar = !numerar)} disabled={!lista.length}><ListOrdered size={15} strokeWidth={1.9} />{t("Numeración")}</button>
+      {#if numerar}
+        <div class="menu flotante">
+          <span class="tit">{t("Desde la página {n}", { n: (lista[0] ?? 0) + 1 })}</span>
+          <Segmentado
+            opciones={[{ valor: "D", etiqueta: "1" }, { valor: "r", etiqueta: "i" }, { valor: "R", etiqueta: "I" }, { valor: "a", etiqueta: "a" }, { valor: "A", etiqueta: "A" }, { valor: "", etiqueta: "—" }]}
+            valor={num.estilo}
+            onelegir={(v) => (num.estilo = v)}
+            ancho={30}
+          />
+          <label><span>{t("Prefijo")}</span><input class="campo" bind:value={num.prefijo} placeholder="A-" /></label>
+          <label><span>{t("Empieza en")}</span><input class="campo num" type="number" min="1" bind:value={num.inicio} /></label>
+          <button type="button" class="principal" onclick={aplicarNumeracion}>{t("Aplicar")}</button>
+        </div>
+      {/if}
+    </span>
     <span class="sep"></span>
     <button type="button" class="principal" onclick={() => (doc.organizar = false)}>{t("Hecho")}</button>
     <button type="button" class="limpiar" aria-label={t("Cerrar")} onclick={() => (doc.organizar = false)}><X size={15} strokeWidth={1.9} /></button>
@@ -166,5 +192,11 @@
   .barra button:hover:not(:disabled) { background: var(--hov); }
   .barra button:disabled { opacity: .35; cursor: default; }
   .barra .principal, .barra .principal:hover:not(:disabled) { background: var(--ink); color: var(--win); padding: 0 13px; }
+  .pop { position: relative; display: flex; }
+  .menu { position: absolute; bottom: 44px; left: 0; z-index: 8; width: 240px; padding: 12px; display: flex; flex-direction: column; gap: 10px; }
+  .menu .tit { font: 600 var(--fs-meta) var(--sans); letter-spacing: .08em; text-transform: uppercase; color: var(--ink3); }
+  .menu label { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: var(--fs-small); color: var(--ink2); }
+  .menu label input { width: 110px; }
+  .menu .principal { justify-content: center; }
   .limpiar { width: 32px; padding: 0 !important; justify-content: center; color: var(--ink3) !important; }
 </style>

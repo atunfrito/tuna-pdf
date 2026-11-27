@@ -172,3 +172,9 @@ svg.lucide { display: block; flex: none; }
 .campo:focus { border-color: var(--ink3); }
 .velo { position: fixed; inset: 0; z-index: 40; background: var(--velo); display: grid; place-items: center; animation: tf-fade .15s; }
 .modal { border-radius: 14px; background: var(--win); box-shadow: 0 20px 50px rgba(0, 0, 0, 0.2), 0 0 0 1px var(--line2); animation: tf-key .26s ease-out; }
+
+/* Colores de lectura: solo en pantalla, el documento no cambia. */
+.visor[data-lectura="sepia"] .hoja img { filter: sepia(0.5) brightness(0.97) contrast(0.95); }
+.visor[data-lectura="noche"] .hoja { background: #191816; }
+.visor[data-lectura="noche"] .hoja img { filter: invert(0.88) hue-rotate(180deg) brightness(1.05); }
+.visor[data-lectura="gris"] .hoja img { filter: grayscale(1); }

@@ -2,7 +2,11 @@
   import {
     FolderOpen, PanelLeft, Minus, Plus, MoveHorizontal, Maximize, Sun, Moon, X, ChevronLeft, ChevronRight, LoaderCircle, Search,
     BookOpen, Columns2, Rows3, Ellipsis, Info, Combine, Settings, Command, FileText, Printer, Save, LayoutGrid, Undo2, Redo2, Pencil,
+    Lock, BadgeCheck, Minimize2, FileDown, Scissors, ScanText, GitCompare, Presentation, Palette, Eraser,
   } from "@lucide/svelte";
+  import Acciones from "./componentes/Acciones.svelte";
+  import Comparar from "./componentes/Comparar.svelte";
+  import Presentacion from "./componentes/Presentacion.svelte";
   import Controles from "./componentes/Controles.svelte";
   import Segmentado from "./componentes/Segmentado.svelte";
   import Visor from "./componentes/Visor.svelte";
@@ -28,6 +32,15 @@
   let menuMas = $state(false);
   let visor = $state();
   let impresion = $state(null);
+  let accion = $state(null); // propiedades | proteger | firmar | comprimir | exportar | dividir | ocr
+  let comparar = $state(null); // ruta del otro PDF
+  let presentando = $state(false);
+
+  async function elegirComparar() {
+    const { open } = await import("@tauri-apps/plugin-dialog");
+    const r = await open({ filters: [{ name: "PDF", extensions: ["pdf"] }] });
+    if (r) comparar = r;
+  }
 
   const p = $derived(activa());
   const n = $derived(p?.paginas.length ?? 0);
@@ -109,7 +122,7 @@
     impresion = null;
   }
 
-  const herramientaTecla = { v: "seleccionar", h: "resaltar", u: "subrayar", s: "tachar", n: "nota", t: "texto", p: "dibujar", r: "forma", e: "goma", f: "firmar" };
+  const herramientaTecla = { v: "seleccionar", h: "resaltar", u: "subrayar", s: "tachar", n: "nota", t: "texto", p: "dibujar", r: "forma", e: "goma", f: "firmar", x: "tachar_seguro", m: "medir" };
 
   function teclas(e) {
     const enCampo = e.target.closest("input, textarea");
@@ -118,6 +131,7 @@
     if (e.ctrlKey && k === "o") return e.preventDefault(), pedirArchivo();
     if (e.key === "F4") return e.preventDefault(), alternarLateral();
     if (e.key === "F11") return e.preventDefault(), leer();
+    if (e.key === "F5" && p) return e.preventDefault(), (presentando = true);
     if (e.key === "Escape" && doc.leer) return leer(false);
     if (e.ctrlKey && e.key === "Tab" && doc.pestanas.length > 1) {
       e.preventDefault();
@@ -173,13 +187,25 @@
           { nombre: t("Modo lectura (F11)"), icono: BookOpen, atajo: "F11", hacer: () => leer(true) },
           { nombre: t("Firmar (F)"), icono: Pencil, hacer: () => (ajustes.firma ? (doc.herramienta = "firmar") : (firma = true)) },
           { nombre: t("Cambiar firma"), icono: Pencil, hacer: () => (firma = true) },
-          { nombre: t("Propiedades"), icono: Info, hacer: () => (dialogo = "propiedades") },
+          { nombre: t("Propiedades"), icono: Info, hacer: () => (accion = "propiedades") },
+          { nombre: t("Contraseña"), icono: Lock, hacer: () => (accion = "proteger") },
+          { nombre: t("Firmar con certificado"), icono: BadgeCheck, hacer: () => (accion = "firmar") },
+          { nombre: t("Reconocer texto (OCR)"), icono: ScanText, hacer: () => (accion = "ocr") },
+          { nombre: t("Tachado seguro (X)"), icono: Eraser, hacer: () => (doc.herramienta = "tachar_seguro") },
+          { nombre: t("Medir (M)"), icono: Pencil, hacer: () => (doc.herramienta = "medir") },
+          { nombre: t("Comprimir"), icono: Minimize2, hacer: () => (accion = "comprimir") },
+          { nombre: t("Exportar"), icono: FileDown, hacer: () => (accion = "exportar") },
+          { nombre: t("Dividir"), icono: Scissors, hacer: () => (accion = "dividir") },
+          { nombre: t("Comparar con otro PDF"), icono: GitCompare, hacer: elegirComparar },
+          { nombre: t("Presentación"), icono: Presentation, atajo: "F5", hacer: () => (presentando = true) },
+          { nombre: t("Borrar formulario"), icono: Eraser, hacer: () => import("./lib/pdf.svelte.js").then((m) => m.cambiar(p, "borrar_formulario", {}, { todas: true })) },
           { nombre: t("Cerrar pestaña (Ctrl W)"), icono: X, hacer: () => cerrar() },
         ]
       : []),
     { nombre: t("Panel lateral (F4)"), icono: PanelLeft, hacer: alternarLateral },
     { nombre: t("Herramientas"), icono: Pencil, hacer: alternarHerramientas },
     { nombre: t("Cambiar tema"), icono: ajustes.tema === "dark" ? Sun : Moon, hacer: cambiarTema },
+    { nombre: t("Colores de lectura"), icono: Palette, hacer: () => ((ajustes.lectura = { normal: "sepia", sepia: "noche", noche: "gris", gris: "normal" }[ajustes.lectura] ?? "normal"), guardarAjustes()) },
     { nombre: t("Ajustes"), icono: Settings, hacer: () => (dialogo = "ajustes") },
   ]);
 </script>
@@ -268,7 +294,18 @@
               {#if p}
                 <button type="button" class="op" onclick={() => guardar(p, true)}><Save size={15} strokeWidth={1.75} /><span class="txt">{t("Guardar como (Ctrl Shift S)")}</span></button>
                 <button type="button" class="op" onclick={imprimir}><Printer size={15} strokeWidth={1.75} /><span class="txt">{t("Imprimir (Ctrl P)")}</span></button>
-                <button type="button" class="op" onclick={() => (dialogo = "propiedades")}><Info size={15} strokeWidth={1.75} /><span class="txt">{t("Propiedades")}</span></button>
+                <button type="button" class="op" onclick={() => (presentando = true)}><Presentation size={15} strokeWidth={1.75} /><span class="txt">{t("Presentación")}</span><kbd>F5</kbd></button>
+                <div class="linea"></div>
+                <button type="button" class="op" onclick={() => (accion = "propiedades")}><Info size={15} strokeWidth={1.75} /><span class="txt">{t("Propiedades")}</span></button>
+                <button type="button" class="op" onclick={() => (accion = "proteger")}><Lock size={15} strokeWidth={1.75} /><span class="txt">{t("Contraseña")}</span></button>
+                <button type="button" class="op" onclick={() => (accion = "firmar")}><BadgeCheck size={15} strokeWidth={1.75} /><span class="txt">{t("Firmar con certificado")}</span></button>
+                <button type="button" class="op" onclick={() => (accion = "ocr")}><ScanText size={15} strokeWidth={1.75} /><span class="txt">{t("Reconocer texto (OCR)")}</span></button>
+                <button type="button" class="op" onclick={() => (doc.herramienta = "tachar_seguro")}><Eraser size={15} strokeWidth={1.75} /><span class="txt">{t("Tachado seguro (X)")}</span></button>
+                <button type="button" class="op" onclick={() => (accion = "comprimir")}><Minimize2 size={15} strokeWidth={1.75} /><span class="txt">{t("Comprimir")}</span></button>
+                <div class="linea"></div>
+                <button type="button" class="op" onclick={() => (accion = "exportar")}><FileDown size={15} strokeWidth={1.75} /><span class="txt">{t("Exportar")}</span></button>
+                <button type="button" class="op" onclick={() => (accion = "dividir")}><Scissors size={15} strokeWidth={1.75} /><span class="txt">{t("Dividir")}</span></button>
+                <button type="button" class="op" onclick={elegirComparar}><GitCompare size={15} strokeWidth={1.75} /><span class="txt">{t("Comparar con otro PDF")}</span></button>
               {/if}
               <div class="linea"></div>
               <button type="button" class="op" onclick={() => (dialogo = "ajustes")}><Settings size={15} strokeWidth={1.75} /><span class="txt">{t("Ajustes")}</span></button>
@@ -302,6 +339,7 @@
         {#key p.id}<Organizar {p} />{/key}
       {:else}
         {#key p.id}<Visor {p} bind:this={visor} onfirma={() => (firma = true)} />{/key}
+        {#if comparar}<Comparar {p} ruta={comparar} oncerrar={() => (comparar = null)} />{/if}
         {#if doc.buscar && !doc.leer}<Buscar {p} />{/if}
       {/if}
       {#if doc.leer}
@@ -346,6 +384,8 @@
 
 {#if dialogo}<Dialogos tipo={dialogo} oncerrar={() => (dialogo = null)} />{/if}
 {#if firma}<Firma oncerrar={() => (firma = false)} />{/if}
+{#if accion && p}<Acciones tipo={accion} oncerrar={() => (accion = null)} />{/if}
+{#if presentando && p}<Presentacion {p} oncerrar={() => (presentando = false)} />{/if}
 {#if paleta}<Paleta {acciones} oncerrar={() => (paleta = false)} />{/if}
 {#if impresion}
   <div id="impresion">
@@ -388,7 +428,7 @@
   .zoom:hover { background: var(--hov); color: var(--ink); }
   .pop { position: relative; }
   .fondo { position: fixed; inset: 0; z-index: 20; }
-  .menu { position: absolute; top: 38px; right: 0; z-index: 21; min-width: 230px; padding: 5px; display: flex; flex-direction: column; }
+  .menu { position: absolute; top: 38px; right: 0; z-index: 21; min-width: 250px; max-height: calc(100vh - 70px); overflow-y: auto; padding: 5px; display: flex; flex-direction: column; }
   .linea { height: 1px; margin: 4px 6px; background: var(--line2); }
 
   main { flex: 1; min-height: 0; display: flex; position: relative; }

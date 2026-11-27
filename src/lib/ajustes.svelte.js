@@ -14,6 +14,8 @@ export const ajustes = $state({
   color: "#f5c518",
   grosor: 2,
   forma: "rect",
+  escala: 1, // escala de los planos al medir (1:N)
+  lectura: "normal", // colores de lectura: normal | sepia | noche | gris
   firma: null, // trazos normalizados (0..1) de la firma guardada
   recientes: [], // [{ ruta, nombre, pagina }]
 });

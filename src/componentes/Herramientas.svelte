@@ -3,10 +3,10 @@
   // color y grosor, y a la derecha deshacer, organizar, imprimir y guardar.
   import {
     MousePointer2, Hand, Highlighter, Underline, Strikethrough, StickyNote, Type, PenLine, Square, Circle, MoveUpRight, Minus,
-    Eraser, Signature, Undo2, Redo2, LayoutGrid, Printer, Save, ChevronDown,
+    Eraser, Signature, Undo2, Redo2, LayoutGrid, Printer, Save, ChevronDown, Ruler, SquareX, Check, X,
   } from "@lucide/svelte";
   import Segmentado from "./Segmentado.svelte";
-  import { doc, deshacer, guardar } from "../lib/pdf.svelte.js";
+  import { doc, deshacer, guardar, cambiar, avisar } from "../lib/pdf.svelte.js";
   import { ajustes, guardar as guardarAjustes } from "../lib/ajustes.svelte.js";
   import { t } from "../lib/i18n.svelte.js";
 
@@ -33,6 +33,19 @@
   }
   const poner = (k, v) => ((ajustes[k] = v), guardarAjustes());
   const FormaIcono = $derived(FORMAS[ajustes.forma]);
+
+  // Tachado seguro: se marcan zonas y se aplican todas de una vez.
+  const pendientes = $derived(Object.values(p.tachones).reduce((n, l) => n + l.length, 0));
+  let tachando = $state(false);
+  async function aplicarTachado() {
+    tachando = true;
+    const paginas = Object.keys(p.tachones).map(Number).sort((a, b) => a - b);
+    for (const pg of paginas) await cambiar(p, "redactar", { p: pg, rects: p.tachones[pg] });
+    p.tachones = {};
+    tachando = false;
+    doc.herramienta = "seleccionar";
+    avisar(t("Tachado aplicado"), "ok", t("Guarda para que sea definitivo."));
+  }
 </script>
 
 <div class="barra">
@@ -63,10 +76,27 @@
         </div>
       {/if}
     </span>
+    <button type="button" class="ico" class:activo={doc.herramienta === "tachar_seguro"} title={t("Tachado seguro (X)")} onclick={() => elegir("tachar_seguro")}><SquareX size={16} strokeWidth={1.75} /></button>
+    <button type="button" class="ico" class:activo={doc.herramienta === "medir"} title={t("Medir (M)")} onclick={() => elegir("medir")}><Ruler size={16} strokeWidth={1.75} /></button>
     <button type="button" class="ico" class:activo={doc.herramienta === "goma"} title={t("Goma (E)")} onclick={() => elegir("goma")}><Eraser size={16} strokeWidth={1.75} /></button>
     <button type="button" class="ico" class:activo={doc.herramienta === "firmar"} title={t("Firmar (F)")} onclick={() => (ajustes.firma ? elegir("firmar") : onfirma())}>
       <Signature size={16} strokeWidth={1.75} />
     </button>
+    {#if doc.herramienta === "tachar_seguro" || pendientes}
+      <span class="sep"></span>
+      <span class="aviso-t">{pendientes ? t("{n} zonas", { n: pendientes }) : t("Marca las zonas que quieres borrar")}</span>
+      {#if pendientes}
+        <button type="button" class="boton principal" onclick={aplicarTachado} disabled={tachando}><Check size={14} strokeWidth={2} />{t("Aplicar tachado")}</button>
+        <button type="button" class="ico" title={t("Cancelar")} onclick={() => (p.tachones = {})}><X size={15} strokeWidth={1.75} /></button>
+      {/if}
+    {:else if doc.herramienta === "medir"}
+      <span class="sep"></span>
+      <label class="escala" title={t("Escala del plano")}>1 :
+        <input class="campo num" type="number" min="1" step="1" value={ajustes.escala || 1} onchange={(e) => poner("escala", Math.max(1, Number(e.target.value) || 1))} />
+      </label>
+      <span class="aviso-t">{t("Shift para medir un área")}</span>
+      {#if p.medidas.length}<button type="button" class="boton" onclick={() => (p.medidas = [])}>{t("Borrar medidas")}</button>{/if}
+    {:else}
     <span class="sep"></span>
     <div class="colores" role="radiogroup" aria-label={t("Color")}>
       {#each COLORES as c}
@@ -83,6 +113,7 @@
         fuente="600 11px"
       />
     </span>
+    {/if}
   </div>
 
   <div class="grupo derecha">
@@ -114,4 +145,7 @@
   .color:hover { transform: scale(1.1); }
   .color.elegido { box-shadow: 0 0 0 2px var(--win), 0 0 0 3.5px var(--ink); }
   .grosor { margin-left: 6px; display: flex; }
+  .aviso-t { font-size: var(--fs-small); color: var(--ink2); white-space: nowrap; padding: 0 6px; }
+  .escala { display: flex; align-items: center; gap: 6px; font-size: var(--fs-small); color: var(--ink2); }
+  .escala input { width: 72px; height: 26px; }
 </style>
