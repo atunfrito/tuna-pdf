@@ -5,6 +5,7 @@
   import { doc, abrir, activa, propiedades, invocar } from "../lib/pdf.svelte.js";
   import { ajustes, guardar, ponerTema, ponerIdioma } from "../lib/ajustes.svelte.js";
   import { t } from "../lib/i18n.svelte.js";
+  import logo from "../assets/logo.svg";
 
   let { tipo, oncerrar } = $props();
 
@@ -96,6 +97,7 @@
         />
       </div>
       <div class="acerca">
+        <img src={logo} alt="" class="logo-a" draggable="false" />
         <span class="marca logo">tuna-read<i>.</i></span>
         <p>{t("Lector de PDF rápido y bonito.")} <span class="mono">v0.1.0</span></p>
         <p class="pista">{t("Motor de PDF: PDFium (BSD).")} · <span class="marca">hecho en la cueva</span></p>
@@ -122,4 +124,5 @@
   .acerca { padding-top: 10px; text-align: center; }
   .acerca p { margin: 4px 0 0; }
   .logo { font-size: 30px; }
+  .logo-a { width: 56px; height: 56px; display: block; margin: 0 auto 6px; }
 </style>

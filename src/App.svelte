@@ -24,6 +24,7 @@
     doc, activa, abrir, pedirArchivo, cerrar, irA, zoomPaso, ponerZoom, guardar, deshacer, quitarReciente, unirPdfs, urlPagina, avisar,
   } from "./lib/pdf.svelte.js";
   import { t } from "./lib/i18n.svelte.js";
+  import logo from "./assets/logo.svg";
 
   let arrastrando = $state(false);
   let campoPagina = $state("");
@@ -207,7 +208,7 @@
 <div class="app" class:leyendo={doc.leer}>
   {#if !doc.leer}
     <header data-tauri-drag-region>
-      <span class="marca logo" data-tauri-drag-region>tuna-read<i>.</i></span>
+      <span class="logo" data-tauri-drag-region><img src={logo} alt="" draggable="false" /><span class="marca">tuna-read<i>.</i></span></span>
       <div class="grupo">
         <button type="button" class="ico" class:activo={ajustes.lateral && p} title={t("Panel lateral (F4)")} onclick={alternarLateral} disabled={!p}>
           <PanelLeft size={17} strokeWidth={1.75} />
@@ -345,6 +346,7 @@
     {:else}
       <div class="vacio mesa" data-fondo={ajustes.fondo}>
         <div class="centro">
+          <img class="logo-grande" src={logo} alt="" draggable="false" />
           <p class="marca grande">tuna-read<i>.</i></p>
           {#if doc.cargando}
             <p class="pista"><LoaderCircle size={16} class="gira" /> {t("Abriendo…")}</p>
@@ -389,7 +391,9 @@
     height: 52px; flex: none; display: flex; align-items: center; gap: 8px; padding-left: 16px;
     background: var(--win); border-bottom: 1px solid var(--line); position: relative; z-index: 5;
   }
-  .logo { font-size: 24px; padding-right: 4px; }
+  .logo { display: flex; align-items: center; gap: 8px; padding-right: 4px; font-size: 24px; }
+  .logo img { width: 26px; height: 26px; display: block; pointer-events: none; }
+  .logo-grande { width: 96px; height: 96px; display: block; margin: 0 auto 10px; filter: drop-shadow(0 8px 18px rgba(155, 11, 34, 0.25)); }
   .grupo { display: flex; align-items: center; gap: 2px; }
   .derecha { margin-left: auto; gap: 6px; }
   .seg { margin-left: 4px; display: flex; }
