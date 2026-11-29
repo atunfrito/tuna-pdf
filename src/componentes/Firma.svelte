@@ -1,5 +1,6 @@
 <script>
   // Dibujar la firma una vez; se guarda (normalizada) y luego se pone con un clic.
+  import { X } from "@lucide/svelte";
   import { ajustes, guardar } from "../lib/ajustes.svelte.js";
   import { doc } from "../lib/pdf.svelte.js";
   import { t } from "../lib/i18n.svelte.js";
@@ -43,9 +44,14 @@
   }
 </script>
 
+<svelte:window onkeydown={(e) => e.key === "Escape" && oncerrar()} />
+
 <div class="velo" onclick={(e) => e.target === e.currentTarget && oncerrar()} role="presentation">
   <div class="modal caja">
-    <h2>{t("Tu firma")}</h2>
+    <div class="cab">
+      <h2>{t("Tu firma")}</h2>
+      <button type="button" class="cerrar" aria-label={t("Cerrar")} onclick={oncerrar}><X size={13} strokeWidth={2} /></button>
+    </div>
     <p class="pista">{t("Firma con el ratón o el lápiz")}</p>
     <svg bind:this={svg} viewBox="0 0 {W} {H}" onpointerdown={abajo} onpointermove={mover} onpointerup={() => (actual = null)} role="presentation">
       <line x1="30" x2={W - 30} y1={H - 40} y2={H - 40} class="guia" />
@@ -63,9 +69,8 @@
 </div>
 
 <style>
-  .caja { width: 520px; padding: 20px 22px 18px; }
-  h2 { margin: 0; font-size: var(--fs-title); font-weight: 700; }
-  .pista { margin: 4px 0 14px; color: var(--ink2); }
+  .caja { width: 520px; padding: 14px 14px 20px 26px; }
+  .pista { margin: 2px 12px 14px 0; }
   svg { width: 100%; height: auto; display: block; background: var(--field); border-radius: 10px; box-shadow: inset 0 0 0 1px var(--line2); cursor: crosshair; touch-action: none; }
   polyline { fill: none; stroke: var(--ink); stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
   .guia { stroke: var(--line2); stroke-dasharray: 4 5; }

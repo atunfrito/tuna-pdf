@@ -129,7 +129,7 @@
   </div>
 
   <div class="barra">
-    <span class="cuenta"><span class="n num">{lista.length}</span><span>{t("seleccionadas")}</span></span>
+    <span class="cuenta"><span class="n num">{lista.length}</span><span>{lista.length === 1 ? t("seleccionada") : t("seleccionadas")}</span></span>
     <span class="sep"></span>
     <button type="button" title={t("Girar a la izquierda")} onclick={() => girar(-90)} disabled={!lista.length}><RotateCcw size={15} strokeWidth={1.9} /></button>
     <button type="button" title={t("Girar a la derecha")} onclick={() => girar(90)} disabled={!lista.length}><RotateCw size={15} strokeWidth={1.9} /></button>

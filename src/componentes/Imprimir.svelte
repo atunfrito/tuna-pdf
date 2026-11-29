@@ -3,6 +3,7 @@
   // El trabajo lo hace Rust con la impresión de Windows (src-tauri/src/imprimir.rs).
   import { X, Printer, ChevronDown, Minus, Plus, LoaderCircle, Check } from "@lucide/svelte";
   import Segmentado from "./Segmentado.svelte";
+  import Menu from "./Menu.svelte";
   import { activa, invocar, urlPagina, avisar } from "../lib/pdf.svelte.js";
   import { ajustes, guardar } from "../lib/ajustes.svelte.js";
   import { t } from "../lib/i18n.svelte.js";
@@ -13,7 +14,7 @@
 
   let impresoras = $state([]);
   let impresora = $state(ajustes.impresora ?? "");
-  let menu = $state(false);
+  let menu = $state(null);
   let copias = $state(1);
   let cuales = $state("todas");
   let rango = $state(`1-${n}`);
@@ -63,6 +64,12 @@
   const prev = $derived(p.paginas[p.vista.pagina]);
 </script>
 
+<svelte:window onkeydown={(e) => e.key === "Escape" && !progreso && !menu && oncerrar()} />
+
+{#if menu}
+  <Menu x={menu.x} y={menu.y} ancho={menu.ancho} oncerrar={() => (menu = null)} opciones={impresoras.map((i) => ({ texto: i, icono: Printer, marcada: i === impresora, accion: () => (impresora = i) }))} />
+{/if}
+
 <div class="velo" onclick={(e) => e.target === e.currentTarget && !progreso && oncerrar()} onkeydown={(e) => e.key === "Escape" && !progreso && oncerrar()} role="presentation">
   <div class="modal caja">
     <div class="vista">
@@ -75,30 +82,26 @@
     <div class="opciones">
       <div class="cab">
         <h2>{t("Imprimir")}</h2>
-        <button type="button" class="ico" aria-label={t("Cerrar")} onclick={oncerrar} disabled={!!progreso}><X size={16} strokeWidth={1.75} /></button>
+        <button type="button" class="cerrar" aria-label={t("Cerrar")} onclick={oncerrar} disabled={!!progreso}><X size={13} strokeWidth={2} /></button>
       </div>
 
       <div class="fila">
-        <span class="etiqueta">{t("Impresora")}</span>
-        <span class="pop">
-          <button type="button" class="elegir" onclick={() => (menu = !menu)} disabled={!impresoras.length}>
-            <Printer size={14} strokeWidth={1.9} /><span class="txt">{impresora || t("No hay impresoras")}</span><ChevronDown size={13} strokeWidth={2} />
-          </button>
-          {#if menu}
-            <div class="fondo" onclick={() => (menu = false)} role="presentation"></div>
-            <div class="menu flotante">
-              {#each impresoras as i}
-                <button type="button" class="op" class:marcada={i === impresora} onclick={() => ((impresora = i), (menu = false))}>
-                  <span class="txt">{i}</span>{#if i === impresora}<Check size={14} strokeWidth={2} />{/if}
-                </button>
-              {/each}
-            </div>
-          {/if}
-        </span>
+        <span class="eti">{t("Impresora")}</span>
+        <button
+          type="button"
+          class="elegir"
+          disabled={!impresoras.length}
+          onclick={(e) => {
+            const r = e.currentTarget.getBoundingClientRect();
+            menu = menu ? null : { x: r.left, y: r.bottom + 6, ancho: Math.max(240, r.width) };
+          }}
+        >
+          <Printer size={14} strokeWidth={1.9} /><span class="txt">{impresora || t("No hay impresoras")}</span><ChevronDown size={13} strokeWidth={2} />
+        </button>
       </div>
 
       <div class="fila">
-        <span class="etiqueta">{t("Páginas")}</span>
+        <span class="eti">{t("Páginas")}</span>
         <Segmentado
           opciones={[{ valor: "todas", etiqueta: t("Todas") }, { valor: "esta", etiqueta: t("Esta") }, { valor: "rango", etiqueta: t("Rango") }]}
           valor={cuales}
@@ -113,7 +116,7 @@
       {/if}
 
       <div class="fila">
-        <span class="etiqueta">{t("Copias")}</span>
+        <span class="eti">{t("Copias")}</span>
         <span class="copias">
           <button type="button" class="ico" onclick={() => (copias = Math.max(1, copias - 1))} disabled={copias <= 1}><Minus size={14} strokeWidth={2} /></button>
           <span class="num n">{copias}</span>
@@ -122,7 +125,7 @@
       </div>
 
       <div class="fila">
-        <span class="etiqueta">{t("Color")}</span>
+        <span class="eti">{t("Color")}</span>
         <Segmentado opciones={[{ valor: false, etiqueta: t("Color") }, { valor: true, etiqueta: t("Blanco y negro") }]} valor={gris} onelegir={(v) => (gris = v)} />
       </div>
 
@@ -149,19 +152,15 @@
   .pie-hoja { font-size: var(--fs-meta); color: var(--ink3); }
   .opciones { flex: 1; min-width: 0; padding: 20px 22px 18px; display: flex; flex-direction: column; gap: 4px; }
   .cab { display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px; }
-  h2 { margin: 0; font-size: var(--fs-title); font-weight: 700; }
-  .fila { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 42px; border-bottom: 1px solid var(--line); }
+  .fila { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 46px; border-bottom: 1px solid var(--line); }
   .fila.sub { justify-content: flex-start; border-bottom: 0; min-height: 36px; }
   .sub input { width: 140px; }
   .sub input.mal { border-color: var(--red); }
-  .pop { position: relative; min-width: 0; }
   .elegir {
     max-width: 250px; height: 30px; display: flex; align-items: center; gap: 8px; padding: 0 12px; border: 0; border-radius: 999px;
     background: var(--chip); color: var(--ink); font: 600 var(--fs-small) var(--sans);
   }
   .elegir .txt { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .fondo { position: fixed; inset: 0; z-index: 50; }
-  .menu { position: absolute; right: 0; top: 36px; z-index: 51; min-width: 240px; max-height: 260px; overflow-y: auto; padding: 5px; display: flex; flex-direction: column; }
   .copias { display: flex; align-items: center; gap: 4px; }
   .copias .n { min-width: 26px; text-align: center; font-weight: 600; }
   .pista { color: var(--ink2); font-size: var(--fs-small); display: flex; align-items: center; gap: 6px; }

@@ -8,6 +8,7 @@
     Eraser, Signature, Undo2, Redo2, Save, ChevronDown, Check, X,
   } from "@lucide/svelte";
   import Segmentado from "./Segmentado.svelte";
+  import Menu from "./Menu.svelte";
   import { doc, deshacer, guardar, cambiar, avisar } from "../lib/pdf.svelte.js";
   import { ajustes, guardar as guardarAjustes, colorDe } from "../lib/ajustes.svelte.js";
   import { t } from "../lib/i18n.svelte.js";
@@ -37,13 +38,12 @@
   }
   function abrirFormas(e) {
     const r = e.currentTarget.getBoundingClientRect();
-    menuFormas = menuFormas ? null : { x: r.left - 30, y: r.bottom + 6 };
+    menuFormas = menuFormas ? null : { x: r.left - 34, y: r.bottom + 6 };
   }
   function elegirForma(k) {
     ajustes.forma = k;
     guardarAjustes();
     doc.herramienta = "forma";
-    menuFormas = null;
   }
   const FormaIcono = $derived(FORMAS[ajustes.forma] ?? Square);
 
@@ -128,15 +128,13 @@
 </div>
 
 {#if menuFormas}
-  <div class="fondo" onclick={() => (menuFormas = null)} role="presentation"></div>
-  <div class="menu flotante" style="left:{menuFormas.x}px; top:{menuFormas.y}px">
-    {#each [["rect", t("Rectángulo")], ["circulo", t("Círculo")], ["flecha", t("Flecha")], ["linea", t("Línea")]] as [k, n]}
-      {@const I = FORMAS[k]}
-      <button type="button" class="op" class:marcada={ajustes.forma === k} onclick={() => elegirForma(k)}>
-        <I size={15} strokeWidth={1.75} /><span class="txt">{n}</span>
-      </button>
-    {/each}
-  </div>
+  <Menu
+    x={menuFormas.x}
+    y={menuFormas.y}
+    ancho={170}
+    oncerrar={() => (menuFormas = null)}
+    opciones={[["rect", t("Rectángulo")], ["circulo", t("Círculo")], ["flecha", t("Flecha")], ["linea", t("Línea")]].map(([k, n]) => ({ texto: n, icono: FORMAS[k], marcada: ajustes.forma === k, accion: () => elegirForma(k) }))}
+  />
 {/if}
 
 <style>
@@ -151,8 +149,6 @@
   .forma-par.activo .ico { color: var(--ink); }
   .forma { border-radius: 999px 0 0 999px; padding-right: 3px; }
   .mas { min-width: 18px; padding: 0 4px 0 2px; border-radius: 0 999px 999px 0; }
-  .fondo { position: fixed; inset: 0; z-index: 30; }
-  .menu { position: fixed; z-index: 31; min-width: 170px; padding: 5px; display: flex; flex-direction: column; }
   .colores { display: flex; gap: 6px; padding: 0 4px; }
   .color { width: 18px; height: 18px; padding: 0; border-radius: 50%; border: 0; box-shadow: inset 0 0 0 1px var(--line2); transition: transform .15s; }
   .color:hover { transform: scale(1.12); }

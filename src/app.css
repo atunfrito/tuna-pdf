@@ -141,22 +141,48 @@ svg.lucide { display: block; flex: none; }
 .ico.activo { color: var(--ink); background: var(--chip); }
 .sep { width: 1px; height: 18px; background: var(--line2); margin: 0 4px; flex: none; }
 
-/* Botones de texto en píldora: principal = tinta sobre fondo; secundario = chip. */
+/* Botones de texto en píldora, como en tuna-fonts: chip, y tinta al pasar el ratón. */
 .boton {
-  height: 30px; padding: 0 14px; display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+  flex: none; height: 28px; padding: 0 12px; display: inline-flex; align-items: center; justify-content: center; gap: 7px;
   border: 0; border-radius: 999px; background: var(--chip); color: var(--ink); font: 600 var(--fs-small) var(--sans);
-  transition: background-color .15s, opacity .15s;
+  transition: background-color .15s, color .15s;
 }
-.boton:hover { background: var(--line2); }
+.boton:hover:not(:disabled) { background: var(--ink); color: var(--win); }
 .boton.principal { background: var(--ink); color: var(--win); }
-.boton.principal:hover { opacity: .88; }
-.boton:disabled { opacity: .4; pointer-events: none; }
+.boton.principal:hover:not(:disabled) { opacity: .88; }
+.boton:disabled { opacity: .4; cursor: default; }
 
-/* Paneles flotantes (menús, buscar, popovers) y sus opciones, como en tuna-fonts. */
+/* Paneles flotantes pequeños (buscar, editor de notas). Los menús son Menu.svelte. */
 .flotante {
   background: var(--win); color: var(--ink); border-radius: 12px;
-  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.18), 0 0 0 1px var(--line2); animation: tf-up .15s ease-out;
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.18), 0 0 0 1px var(--line2); animation: tf-up .12s ease-out;
 }
+.campo {
+  height: 32px; padding: 0 10px; border: 0; border-radius: 8px; background: var(--field); color: var(--ink);
+  box-shadow: 0 0 0 1px var(--line2); font: 500 var(--fs-body) var(--sans); outline: 0; transition: box-shadow .15s;
+}
+.campo:focus { box-shadow: 0 0 0 1.5px var(--ink3); }
+
+/* Diálogos: los de tuna-fonts (velo, tarjeta de 14 px, cabecera con cerrar redondo,
+   filas con etiqueta y pista a la izquierda y el control a la derecha). */
+.velo { position: fixed; inset: 0; z-index: 40; background: var(--velo); display: flex; align-items: center; justify-content: center; animation: tf-fade .15s ease-out; }
+.modal {
+  border-radius: 14px; background: var(--win); overflow: hidden; outline: none;
+  box-shadow: 0 30px 70px rgba(0, 0, 0, 0.3), 0 0 0 1px var(--line2); animation: tf-up .22s ease-out;
+}
+.modal .cab { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.modal h2 { margin: 0; font-size: var(--fs-title); font-weight: 700; letter-spacing: -0.02em; }
+.cerrar {
+  flex: none; width: 28px; height: 28px; border: 0; border-radius: 50%; background: var(--chip); color: var(--ink2);
+  display: flex; align-items: center; justify-content: center; transition: background-color .15s, color .15s;
+}
+.cerrar:hover { background: var(--line2); color: var(--ink); }
+.opcion { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding-bottom: 14px; border-bottom: 1px solid var(--line); }
+.opcion .txt { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.eti { font-size: var(--fs-body); font-weight: 600; }
+.pista { font-size: var(--fs-small); color: var(--ink2); line-height: 1.45; }
+
+/* Opción de lista (paleta de acciones, recientes): la misma que la de los menús. */
 .op {
   height: 30px; padding: 0 10px; border: 0; border-radius: 7px; background: transparent; color: var(--ink);
   font: 500 var(--fs-small) var(--sans); display: flex; align-items: center; gap: 9px; text-align: left; width: 100%;
@@ -164,14 +190,7 @@ svg.lucide { display: block; flex: none; }
 }
 .op:hover, .op.marcada { background: var(--hov); }
 .op .txt { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.op kbd, kbd { font: 500 var(--fs-meta) var(--mono); color: var(--ink3); }
-.campo {
-  height: 30px; padding: 0 10px; border: 1px solid var(--line2); border-radius: 8px; background: var(--field);
-  font-size: var(--fs-body); transition: border-color .15s;
-}
-.campo:focus { border-color: var(--ink3); }
-.velo { position: fixed; inset: 0; z-index: 40; background: var(--velo); display: grid; place-items: center; animation: tf-fade .15s; }
-.modal { border-radius: 14px; background: var(--win); box-shadow: 0 20px 50px rgba(0, 0, 0, 0.2), 0 0 0 1px var(--line2); animation: tf-key .26s ease-out; }
+.op kbd { font: 500 var(--fs-meta) var(--mono); color: var(--ink3); }
 
 /* Colores de lectura: solo en pantalla, el documento no cambia. */
 .visor[data-lectura="sepia"] .hoja img { filter: sepia(0.5) brightness(0.97) contrast(0.95); }

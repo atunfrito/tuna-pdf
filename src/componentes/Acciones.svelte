@@ -135,11 +135,13 @@
   };
 </script>
 
+<svelte:window onkeydown={(e) => e.key === "Escape" && !ocupado && oncerrar()} />
+
 <div class="velo" onclick={(e) => e.target === e.currentTarget && !ocupado && oncerrar()} onkeydown={(e) => e.key === "Escape" && !ocupado && oncerrar()} role="presentation">
   <div class="modal caja">
     <div class="cab">
       <h2>{t(TITULOS[tipo])}</h2>
-      <button type="button" class="ico" aria-label={t("Cerrar")} onclick={oncerrar} disabled={ocupado}><X size={16} strokeWidth={1.75} /></button>
+      <button type="button" class="cerrar" aria-label={t("Cerrar")} onclick={oncerrar} disabled={ocupado}><X size={13} strokeWidth={2} /></button>
     </div>
 
     {#if tipo === "propiedades"}
@@ -176,9 +178,9 @@
         <label><span>{t("Contraseña para abrir")}</span><input class="campo" type="password" bind:value={pr.abrir} autocomplete="new-password" /></label>
         <label><span>{t("Contraseña de permisos (opcional)")}</span><input class="campo" type="password" bind:value={pr.permisos} autocomplete="new-password" /></label>
       </div>
-      <div class="ajuste"><span>{t("Permitir imprimir")}</span><Segmentado opciones={[{ valor: true, etiqueta: t("Sí") }, { valor: false, etiqueta: t("No") }]} valor={pr.imprimir} onelegir={(v) => (pr.imprimir = v)} ancho={44} /></div>
-      <div class="ajuste"><span>{t("Permitir copiar texto")}</span><Segmentado opciones={[{ valor: true, etiqueta: t("Sí") }, { valor: false, etiqueta: t("No") }]} valor={pr.copiar} onelegir={(v) => (pr.copiar = v)} ancho={44} /></div>
-      <div class="ajuste"><span>{t("Permitir cambiar páginas")}</span><Segmentado opciones={[{ valor: true, etiqueta: t("Sí") }, { valor: false, etiqueta: t("No") }]} valor={pr.editar} onelegir={(v) => (pr.editar = v)} ancho={44} /></div>
+      <div class="opcion"><span class="eti">{t("Permitir imprimir")}</span><Segmentado opciones={[{ valor: true, etiqueta: t("Sí") }, { valor: false, etiqueta: t("No") }]} valor={pr.imprimir} onelegir={(v) => (pr.imprimir = v)} ancho={44} /></div>
+      <div class="opcion"><span class="eti">{t("Permitir copiar texto")}</span><Segmentado opciones={[{ valor: true, etiqueta: t("Sí") }, { valor: false, etiqueta: t("No") }]} valor={pr.copiar} onelegir={(v) => (pr.copiar = v)} ancho={44} /></div>
+      <div class="opcion"><span class="eti">{t("Permitir cambiar páginas")}</span><Segmentado opciones={[{ valor: true, etiqueta: t("Sí") }, { valor: false, etiqueta: t("No") }]} valor={pr.editar} onelegir={(v) => (pr.editar = v)} ancho={44} /></div>
       <div class="pie">
         {#if protegido}<button type="button" class="boton" onclick={() => proteger(true)}><LockOpen size={14} strokeWidth={2} />{t("Quitar contraseña")}</button>{/if}
         <span class="hueco"></span>
@@ -193,38 +195,38 @@
       </div>
     {:else if tipo === "comprimir"}
       <p class="pista">{t("Vuelve a guardar las fotos más ligeras y quita lo que no se usa. El texto no pierde calidad.")}</p>
-      <div class="ajuste">
-        <span>{t("Calidad de las imágenes")}</span>
+      <div class="opcion">
+        <span class="eti">{t("Calidad de las imágenes")}</span>
         <Segmentado opciones={[{ valor: "alta", etiqueta: t("Alta") }, { valor: "media", etiqueta: t("Media") }, { valor: "baja", etiqueta: t("Baja") }]} valor={calidad} onelegir={(v) => (calidad = v)} />
       </div>
       <div class="pie"><span class="hueco"></span><button type="button" class="boton principal" onclick={comprimir} disabled={ocupado}>{#if ocupado}<LoaderCircle size={14} class="gira" />{/if}{t("Comprimir")}</button></div>
     {:else if tipo === "exportar"}
-      <div class="ajuste">
-        <span>{t("Formato")}</span>
+      <div class="opcion">
+        <span class="eti">{t("Formato")}</span>
         <Segmentado opciones={[{ valor: "png", etiqueta: "PNG" }, { valor: "jpg", etiqueta: "JPG" }, { valor: "txt", etiqueta: t("Texto") }]} valor={formato} onelegir={(v) => (formato = v)} />
       </div>
       {#if formato !== "txt"}
-        <div class="ajuste">
-          <span>{t("Resolución")}</span>
+        <div class="opcion">
+          <span class="eti">{t("Resolución")}</span>
           <Segmentado opciones={[96, 150, 300].map((v) => ({ valor: v, etiqueta: `${v} ppp` }))} valor={ppp} onelegir={(v) => (ppp = v)} />
         </div>
-        <div class="ajuste">
-          <span>{t("Páginas")}</span>
+        <div class="opcion">
+          <span class="eti">{t("Páginas")}</span>
           <Segmentado opciones={[{ valor: "todas", etiqueta: t("Todas") }, { valor: "actual", etiqueta: t("Esta") }]} valor={cuales} onelegir={(v) => (cuales = v)} />
         </div>
       {/if}
       <div class="pie"><span class="hueco"></span><button type="button" class="boton principal" onclick={exportar} disabled={ocupado}>{#if ocupado}<LoaderCircle size={14} class="gira" />{/if}{t("Exportar")}</button></div>
     {:else if tipo === "dividir"}
-      <div class="ajuste">
-        <span>{t("Un archivo cada")}</span>
+      <div class="opcion">
+        <span class="eti">{t("Un archivo cada")}</span>
         <span class="cada"><input class="campo num" type="number" min="1" max={p.paginas.length} bind:value={cada} /> {t("páginas")}</span>
       </div>
       <p class="pista">{t("Saldrán {n} archivos.", { n: Math.ceil(p.paginas.length / Math.max(1, Number(cada) || 1)) })} {t("Para sacar páginas sueltas, usa Organizar › Extraer.")}</p>
       <div class="pie"><span class="hueco"></span><button type="button" class="boton principal" onclick={dividir} disabled={ocupado}>{t("Elegir carpeta y dividir")}</button></div>
     {:else if tipo === "ocr"}
       <p class="pista">{t("Usa el reconocimiento de texto de Windows: las páginas escaneadas se podrán buscar y copiar. Lo que se ve no cambia.")}</p>
-      <div class="ajuste">
-        <span>{t("Páginas")}</span>
+      <div class="opcion">
+        <span class="eti">{t("Páginas")}</span>
         <Segmentado opciones={[{ valor: "sin-texto", etiqueta: t("Sin texto") }, { valor: "actual", etiqueta: t("Esta") }, { valor: "todas", etiqueta: t("Todas") }]} valor={ocrCuales} onelegir={(v) => (ocrCuales = v)} />
       </div>
       <div class="pie"><span class="hueco"></span><button type="button" class="boton principal" onclick={ocr} disabled={ocupado}>{#if ocupado}<LoaderCircle size={14} class="gira" />{t("Reconociendo…")}{:else}{t("Reconocer texto")}{/if}</button></div>
@@ -233,15 +235,14 @@
 </div>
 
 <style>
-  .caja { width: 460px; max-height: calc(100vh - 60px); overflow-y: auto; padding: 20px 22px 18px; display: flex; flex-direction: column; gap: 10px; }
+  .caja { width: 480px; max-height: calc(100vh - 60px); overflow-y: auto; padding: 14px 14px 20px 26px; display: flex; flex-direction: column; gap: 12px; }
   .cab { display: flex; align-items: center; justify-content: space-between; }
-  h2 { margin: 0; font-size: var(--fs-title); font-weight: 700; }
   .pista { margin: 0; color: var(--ink2); font-size: var(--fs-small); line-height: 1.45; }
   .nombre { margin: 0; font-weight: 600; word-break: break-all; }
   .form { display: flex; flex-direction: column; gap: 8px; }
   .form label { display: flex; flex-direction: column; gap: 4px; }
   .form label span { font-size: var(--fs-meta); color: var(--ink3); font-weight: 600; }
-  .ajuste { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 40px; border-bottom: 1px solid var(--line); font-size: var(--fs-body); }
+  .opcion { padding-top: 4px; }
   .cada { display: flex; align-items: center; gap: 8px; color: var(--ink2); }
   .cada input { width: 70px; }
   dl { display: grid; grid-template-columns: max-content 1fr; gap: 7px 16px; margin: 4px 0 0; font-size: var(--fs-small); }

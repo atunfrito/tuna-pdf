@@ -10,7 +10,7 @@
   import { caracterEn, rectsDe, palabra, linea, textoEntre, hayTexto } from "../lib/seleccion.js";
   import { t } from "../lib/i18n.svelte.js";
 
-  let { p, onfirma } = $props();
+  let { p, onfirma, onmenu } = $props();
 
   const HUECO = 14;
   const MARGEN = 28;
@@ -106,9 +106,14 @@
     }
   });
 
+  // Al volver al visor (de Organizar, de otra pestaña) se sigue en la misma página:
+  // hasta que se haya hecho ese salto no se recalcula la página actual.
+  let listo = !(v.pagina > 0);
+  if (!listo && !v.irA) v.irA = { pagina: v.pagina };
+
   // Página actual: la que cruza el centro de la pantalla.
   $effect(() => {
-    if (!filas.length) return;
+    if (!filas.length || !listo) return;
     const f = filas[filaEn(arriba + alto / 2)];
     if (f && !f.includes(v.pagina)) v.pagina = f[0];
   });
@@ -122,8 +127,9 @@
   // Saltos pedidos desde fuera (miniaturas, marcadores, búsqueda, teclado).
   $effect(() => {
     const salto = v.irA;
-    if (!salto || !caja || !geo.pos[salto.pagina]) return;
+    if (!salto || !caja || !ancho || !geo.pos[salto.pagina]) return;
     v.irA = null;
+    listo = true;
     const g = geo.pos[salto.pagina];
     let top = salto.y != null ? g.y + salto.y * esc - alto / 3 : geo.topsFila[geo.filaDe[salto.pagina]] - (v.ajuste === "pagina" ? MARGEN : 12);
     // Si el resultado ya se ve, no se mueve.
@@ -225,6 +231,19 @@
     await navigator.clipboard.writeText(texto);
     avisar(t("Copiado"));
     return true;
+  }
+
+  /** Resaltar, subrayar o tachar lo seleccionado (desde el clic derecho). */
+  export async function marcarSeleccion(tipo) {
+    const s = p.seleccion;
+    if (!s) return;
+    const [x, y] = orden(s.a, s.b);
+    for (let i = x.p; i <= y.p; i++) {
+      const tx = await textoDe(p, i);
+      const rects = rectsDe(tx, i === x.p ? x.i : 0, i === y.p ? y.i : tx.t.length);
+      if (rects.length) await anotar(p, i, { k: "marca", tipo, rects, color: colorDe(tipo) });
+    }
+    p.seleccion = null;
   }
 
   export async function seleccionarTodo() {
@@ -581,6 +600,7 @@
     onpointerdown={abajo}
     onpointermove={mover}
     onpointerup={arriba_}
+    oncontextmenu={(e) => (e.preventDefault(), onmenu?.(e, !!p.seleccion && (p.seleccion.a.p !== p.seleccion.b.p || p.seleccion.a.i !== p.seleccion.b.i)))}
     role="presentation"
   >
     {#each visibles as i (p.id + ":" + i)}

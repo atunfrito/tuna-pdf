@@ -2,12 +2,14 @@
   import {
     FolderOpen, PanelLeft, Minus, Plus, MoveHorizontal, Maximize, Sun, Moon, X, ChevronLeft, ChevronRight, LoaderCircle, Search,
     BookOpen, Columns2, Rows3, Ellipsis, Info, Combine, Settings, Command, FileText, Printer, Save, LayoutGrid, Undo2, Redo2, Pencil,
-    Lock, BadgeCheck, Ruler, Minimize2, FileDown, Scissors, ScanText, GitCompare, Presentation, Palette, Eraser,
+    Lock, BadgeCheck, Ruler, Minimize2, Strikethrough, Copy, TextSelect, Highlighter, Underline, FileDown, Scissors, ScanText, GitCompare, Presentation, Palette, Eraser,
   } from "@lucide/svelte";
   import Acciones from "./componentes/Acciones.svelte";
   import Comparar from "./componentes/Comparar.svelte";
   import Presentacion from "./componentes/Presentacion.svelte";
   import Imprimir from "./componentes/Imprimir.svelte";
+  import Menu from "./componentes/Menu.svelte";
+  import Ajustes from "./componentes/Ajustes.svelte";
   import Controles from "./componentes/Controles.svelte";
   import Segmentado from "./componentes/Segmentado.svelte";
   import Visor from "./componentes/Visor.svelte";
@@ -21,7 +23,7 @@
   import Avisos from "./componentes/Avisos.svelte";
   import { ajustes, cargarAjustes, guardar as guardarAjustes, ponerTema, cambiarTema, enTauri, fallo } from "./lib/ajustes.svelte.js";
   import {
-    doc, activa, abrir, pedirArchivo, cerrar, irA, zoomPaso, ponerZoom, guardar, deshacer, quitarReciente, unirPdfs, urlPagina, avisar,
+    doc, activa, abrir, pedirArchivo, cerrar, irA, zoomPaso, ponerZoom, guardar, deshacer, quitarReciente, unirPdfs, urlPagina, avisar, buscar as buscarDoc,
   } from "./lib/pdf.svelte.js";
   import { t } from "./lib/i18n.svelte.js";
   import logo from "./assets/logo.svg";
@@ -31,7 +33,7 @@
   let dialogo = $state(null); // clave | propiedades | ajustes
   let firma = $state(false);
   let paleta = $state(false);
-  let menuMas = $state(false);
+  let menu = $state(null); // { x, y, opciones } del menú abierto
   let visor = $state();
   let accion = $state(null); // propiedades | proteger | firmar | comprimir | exportar | dividir | ocr
   let comparar = $state(null); // ruta del otro PDF
@@ -114,6 +116,64 @@
   }
 
   const imprimir = () => p && (imprimiendo = true);
+
+  // Menú «más» (Menu.svelte, el de tuna-fonts), anclado bajo su botón.
+  function abrirMas(e) {
+    if (menu?.de === "mas") return (menu = null);
+    const r = e.currentTarget.getBoundingClientRect();
+    const o = [
+      { texto: t("Acciones"), icono: Command, atajo: "Ctrl K", accion: () => (paleta = true) },
+      { texto: t("Unir varios PDF en uno"), icono: Combine, accion: unirPdfs },
+    ];
+    if (p) {
+      o.push(
+        { separador: true, titulo: t("Documento") },
+        { texto: t("Guardar como"), icono: Save, atajo: "Ctrl Shift S", accion: () => guardar(p, true) },
+        { texto: t("Imprimir"), icono: Printer, atajo: "Ctrl P", accion: imprimir },
+        { texto: t("Organizar páginas"), icono: LayoutGrid, atajo: "Ctrl G", accion: () => (doc.organizar = true) },
+        { texto: t("Presentación"), icono: Presentation, atajo: "F5", accion: () => (presentando = true) },
+        { texto: t("Propiedades"), icono: Info, accion: () => (accion = "propiedades") },
+        { separador: true, titulo: t("Herramientas") },
+        { texto: t("Tachar texto"), icono: Strikethrough, atajo: "S", accion: () => (doc.herramienta = "tachar") },
+        { texto: t("Tachado seguro"), icono: Eraser, atajo: "X", accion: () => (doc.herramienta = "tachar_seguro") },
+        { texto: t("Medir"), icono: Ruler, atajo: "M", accion: () => (doc.herramienta = "medir") },
+        { texto: t("Reconocer texto (OCR)"), icono: ScanText, accion: () => (accion = "ocr") },
+        { separador: true, titulo: t("Proteger y compartir") },
+        { texto: t("Contraseña"), icono: Lock, accion: () => (accion = "proteger") },
+        { texto: t("Firmar con certificado"), icono: BadgeCheck, accion: () => (accion = "firmar") },
+        { texto: t("Comprimir"), icono: Minimize2, accion: () => (accion = "comprimir") },
+        { texto: t("Exportar"), icono: FileDown, accion: () => (accion = "exportar") },
+        { texto: t("Dividir"), icono: Scissors, accion: () => (accion = "dividir") },
+        { texto: t("Comparar con otro PDF"), icono: GitCompare, accion: elegirComparar },
+      );
+    }
+    o.push({ separador: true, texto: t("Ajustes"), icono: Settings, accion: () => (dialogo = "ajustes") });
+    menu = { de: "mas", x: r.right - 250, y: r.bottom + 6, opciones: o, ancho: 250 };
+  }
+
+  // Clic derecho sobre la página.
+  function menuPagina(e, haySeleccion) {
+    const o = [
+      { texto: t("Copiar"), icono: Copy, atajo: "Ctrl C", desactivada: !haySeleccion, accion: () => visor?.copiar() },
+      { texto: t("Seleccionar todo"), icono: TextSelect, atajo: "Ctrl A", accion: () => visor?.seleccionarTodo() },
+    ];
+    if (haySeleccion) {
+      o.push(
+        { separador: true, texto: t("Resaltar"), icono: Highlighter, accion: () => visor?.marcarSeleccion("resaltar") },
+        { texto: t("Subrayar"), icono: Underline, accion: () => visor?.marcarSeleccion("subrayar") },
+        { texto: t("Tachar texto"), icono: Strikethrough, accion: () => visor?.marcarSeleccion("tachar") },
+        { texto: t("Buscar en el documento"), icono: Search, accion: async () => {
+          const txt = (await visor?.textoSeleccionado())?.trim().slice(0, 80);
+          if (txt) { p.busqueda.q = txt; doc.buscar = true; buscarDoc(p); }
+        } },
+      );
+    }
+    o.push(
+      { separador: true, texto: t("Imprimir"), icono: Printer, atajo: "Ctrl P", accion: imprimir },
+      { texto: t("Propiedades"), icono: Info, accion: () => (accion = "propiedades") },
+    );
+    menu = { de: "pagina", x: e.clientX, y: e.clientY, opciones: o };
+  }
 
   const herramientaTecla = { v: "seleccionar", h: "resaltar", u: "subrayar", s: "tachar", n: "nota", t: "texto", p: "dibujar", r: "forma", e: "goma", f: "firmar", x: "tachar_seguro", m: "medir" };
 
@@ -277,36 +337,7 @@
       {/if}
 
       <div class="grupo derecha">
-        <span class="pop">
-          <button type="button" class="ico" class:activo={menuMas} title={t("Más")} onclick={() => (menuMas = !menuMas)}><Ellipsis size={17} strokeWidth={1.75} /></button>
-          {#if menuMas}
-            <div class="fondo" onclick={() => (menuMas = false)} role="presentation"></div>
-            <div class="menu flotante" onclick={() => (menuMas = false)} role="presentation">
-              <button type="button" class="op" onclick={() => (paleta = true)}><Command size={15} strokeWidth={1.75} /><span class="txt">{t("Acciones (Ctrl K)")}</span></button>
-              <button type="button" class="op" onclick={unirPdfs}><Combine size={15} strokeWidth={1.75} /><span class="txt">{t("Unir varios PDF en uno")}</span></button>
-              {#if p}
-                <button type="button" class="op" onclick={() => guardar(p, true)}><Save size={15} strokeWidth={1.75} /><span class="txt">{t("Guardar como (Ctrl Shift S)")}</span></button>
-                <button type="button" class="op" onclick={imprimir}><Printer size={15} strokeWidth={1.75} /><span class="txt">{t("Imprimir (Ctrl P)")}</span></button>
-                <button type="button" class="op" onclick={() => (doc.organizar = true)}><LayoutGrid size={15} strokeWidth={1.75} /><span class="txt">{t("Organizar páginas")}</span><kbd>Ctrl G</kbd></button>
-                <button type="button" class="op" onclick={() => (doc.herramienta = "medir")}><Ruler size={15} strokeWidth={1.75} /><span class="txt">{t("Medir (M)")}</span></button>
-                <button type="button" class="op" onclick={() => (presentando = true)}><Presentation size={15} strokeWidth={1.75} /><span class="txt">{t("Presentación")}</span><kbd>F5</kbd></button>
-                <div class="linea"></div>
-                <button type="button" class="op" onclick={() => (accion = "propiedades")}><Info size={15} strokeWidth={1.75} /><span class="txt">{t("Propiedades")}</span></button>
-                <button type="button" class="op" onclick={() => (accion = "proteger")}><Lock size={15} strokeWidth={1.75} /><span class="txt">{t("Contraseña")}</span></button>
-                <button type="button" class="op" onclick={() => (accion = "firmar")}><BadgeCheck size={15} strokeWidth={1.75} /><span class="txt">{t("Firmar con certificado")}</span></button>
-                <button type="button" class="op" onclick={() => (accion = "ocr")}><ScanText size={15} strokeWidth={1.75} /><span class="txt">{t("Reconocer texto (OCR)")}</span></button>
-                <button type="button" class="op" onclick={() => (doc.herramienta = "tachar_seguro")}><Eraser size={15} strokeWidth={1.75} /><span class="txt">{t("Tachado seguro (X)")}</span></button>
-                <button type="button" class="op" onclick={() => (accion = "comprimir")}><Minimize2 size={15} strokeWidth={1.75} /><span class="txt">{t("Comprimir")}</span></button>
-                <div class="linea"></div>
-                <button type="button" class="op" onclick={() => (accion = "exportar")}><FileDown size={15} strokeWidth={1.75} /><span class="txt">{t("Exportar")}</span></button>
-                <button type="button" class="op" onclick={() => (accion = "dividir")}><Scissors size={15} strokeWidth={1.75} /><span class="txt">{t("Dividir")}</span></button>
-                <button type="button" class="op" onclick={elegirComparar}><GitCompare size={15} strokeWidth={1.75} /><span class="txt">{t("Comparar con otro PDF")}</span></button>
-              {/if}
-              <div class="linea"></div>
-              <button type="button" class="op" onclick={() => (dialogo = "ajustes")}><Settings size={15} strokeWidth={1.75} /><span class="txt">{t("Ajustes")}</span></button>
-            </div>
-          {/if}
-        </span>
+        <button type="button" class="ico" class:activo={menu?.de === "mas"} title={t("Más")} onclick={abrirMas}><Ellipsis size={17} strokeWidth={1.75} /></button>
         <Segmentado
           opciones={[
             { valor: "light", icono: Sun, titulo: t("Tema claro") },
@@ -333,7 +364,7 @@
       {#if doc.organizar}
         {#key p.id}<Organizar {p} />{/key}
       {:else}
-        {#key p.id}<Visor {p} bind:this={visor} onfirma={() => (firma = true)} />{/key}
+        {#key p.id}<Visor {p} bind:this={visor} onfirma={() => (firma = true)} onmenu={menuPagina} />{/key}
         {#if comparar}<Comparar {p} ruta={comparar} oncerrar={() => (comparar = null)} />{/if}
         {#if doc.buscar && !doc.leer}<Buscar {p} />{/if}
       {/if}
@@ -378,7 +409,9 @@
   </main>
 </div>
 
-{#if dialogo}<Dialogos tipo={dialogo} oncerrar={() => (dialogo = null)} />{/if}
+{#if dialogo === "clave"}<Dialogos oncerrar={() => (dialogo = null)} />{/if}
+{#if dialogo === "ajustes"}<Ajustes oncerrar={() => (dialogo = null)} />{/if}
+{#if menu}<Menu x={menu.x} y={menu.y} opciones={menu.opciones} ancho={menu.ancho} oncerrar={() => (menu = null)} />{/if}
 {#if firma}<Firma oncerrar={() => (firma = false)} />{/if}
 {#if accion && p}<Acciones tipo={accion} oncerrar={() => (accion = null)} />{/if}
 {#if presentando && p}<Presentacion {p} oncerrar={() => (presentando = false)} />{/if}
@@ -420,10 +453,6 @@
   .de { white-space: nowrap; }
   .zoom { height: 30px; min-width: 52px; border: 0; border-radius: 999px; background: transparent; color: var(--ink2); font-size: var(--fs-small); font-weight: 600; }
   .zoom:hover { background: var(--hov); color: var(--ink); }
-  .pop { position: relative; }
-  .fondo { position: fixed; inset: 0; z-index: 20; }
-  .menu { position: absolute; top: 38px; right: 0; z-index: 21; min-width: 250px; max-height: calc(100vh - 70px); overflow-y: auto; padding: 5px; display: flex; flex-direction: column; }
-  .linea { height: 1px; margin: 4px 6px; background: var(--line2); }
 
   main { flex: 1; min-height: 0; display: flex; position: relative; }
   .vacio { flex: 1; display: grid; place-items: center; overflow-y: auto; }

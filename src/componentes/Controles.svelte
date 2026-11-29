@@ -37,7 +37,7 @@
       <svg width="10" height="10" viewBox="0 0 10 10"><rect x="1" y="1" width="8" height="8" rx="1" fill="none" stroke="currentColor" stroke-width="1.1" /></svg>
     {/if}
   </button>
-  <button type="button" class="cerrar" title={t("Cerrar")} aria-label={t("Cerrar")} onclick={() => ventana?.close()}>
+  <button type="button" class="salir" title={t("Cerrar")} aria-label={t("Cerrar")} onclick={() => ventana?.close()}>
     <svg width="10" height="10" viewBox="0 0 10 10"><path d="M1 1l8 8M9 1l-8 8" stroke="currentColor" stroke-width="1.1" /></svg>
   </button>
 </div>
