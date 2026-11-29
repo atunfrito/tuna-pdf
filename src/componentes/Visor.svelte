@@ -6,7 +6,7 @@
   import Pagina from "./Pagina.svelte";
   import { doc, ponerZoom, ZOOM_MIN, ZOOM_MAX, textoDe, enlacesDe, anotar, borrarAnotacion, avisar, invocar, recordarPagina, cambiar } from "../lib/pdf.svelte.js";
   import Campos from "./Campos.svelte";
-  import { ajustes } from "../lib/ajustes.svelte.js";
+  import { ajustes, colorDe } from "../lib/ajustes.svelte.js";
   import { caracterEn, rectsDe, palabra, linea, textoEntre, hayTexto } from "../lib/seleccion.js";
   import { t } from "../lib/i18n.svelte.js";
 
@@ -347,7 +347,7 @@
       return;
     }
     if (herr === "firmar") {
-      if (!ajustes.firma) return onfirma?.();
+      if (!ajustes.firma?.trazos?.length) return onfirma?.();
       return ponerFirma(h);
     }
   }
@@ -436,7 +436,7 @@
         for (let i = x.p; i <= y.p; i++) {
           const tx = await textoDe(p, i);
           const rects = rectsDe(tx, i === x.p ? x.i : 0, i === y.p ? y.i : tx.t.length);
-          if (rects.length) await anotar(p, i, { k: "marca", tipo: herr, rects, color: herr === "resaltar" ? ajustes.color : colorTinta() });
+          if (rects.length) await anotar(p, i, { k: "marca", tipo: herr, rects, color: colorDe(herr) });
         }
         p.seleccion = null;
       }
@@ -465,12 +465,10 @@
       trazo = null;
       const lineas = a.tipo === "dibujo" ? [simplificar(tr.puntos, 0.6 / Math.max(0.5, v.zoom))] : tr.puntos;
       if (!lineas.length || lineas[0].length < 2) return;
-      await anotar(p, tr.p, { k: "trazos", trazos: lineas, color: colorTinta(), grosor: ajustes.grosor, caja: cajaDe(lineas, ajustes.grosor) });
+      await anotar(p, tr.p, { k: "trazos", trazos: lineas, color: colorDe(a.tipo === "dibujo" ? "dibujar" : "forma"), grosor: ajustes.grosor, caja: cajaDe(lineas, ajustes.grosor) });
     }
   }
 
-  // El amarillo del resaltador no sirve para dibujar: se pasa a tinta oscura.
-  const colorTinta = () => (ajustes.color.toLowerCase() === "#f5c518" ? "#c8102e" : ajustes.color);
 
   function cajaDe(lineas, g) {
     let c = [Infinity, Infinity, -Infinity, -Infinity];
@@ -526,8 +524,8 @@
     const ed = editor;
     editor = null;
     if (!guardar || !ed?.texto.trim()) return;
-    if (ed.tipo === "nota") await anotar(p, ed.p, { k: "nota", x: ed.x, y: ed.y, texto: ed.texto.trim(), color: ajustes.color });
-    else await anotar(p, ed.p, { k: "texto", x: ed.x, y: ed.y - 12, texto: ed.texto.replace(/\s+$/, ""), tam: 12, color: colorTinta() });
+    if (ed.tipo === "nota") await anotar(p, ed.p, { k: "nota", x: ed.x, y: ed.y, texto: ed.texto.trim(), color: colorDe("nota") });
+    else await anotar(p, ed.p, { k: "texto", x: ed.x, y: ed.y - 12, texto: ed.texto.replace(/\s+$/, ""), tam: 12, color: colorDe("texto") });
   }
 
   function teclas(e) {
@@ -607,7 +605,7 @@
       {@const q = g(trazo.p)}
       <svg class="trazo" style="left:{q.x}px; top:{q.y}px; width:{q.w}px; height:{q.h}px" viewBox="0 0 {paginas[trazo.p].w} {paginas[trazo.p].h}">
         {#each Array.isArray(trazo.puntos[0][0]) ? trazo.puntos : [trazo.puntos] as l}
-          <polyline points={l.map((pt) => pt.join(",")).join(" ")} fill="none" stroke={colorTinta()} stroke-width={ajustes.grosor} stroke-linecap="round" stroke-linejoin="round" />
+          <polyline points={l.map((pt) => pt.join(",")).join(" ")} fill="none" stroke={colorDe(doc.herramienta)} stroke-width={ajustes.grosor} stroke-linecap="round" stroke-linejoin="round" />
         {/each}
       </svg>
     {/if}

@@ -12,6 +12,10 @@ export const ajustes = $state({
   fondo: "puntos", // puntos | cuadricula | liso
   herramientas: true,
   color: "#f5c518",
+  // Cada herramienta recuerda su color.
+  colores: { resaltar: "#f5c518", subrayar: "#c8102e", tachar: "#c8102e", nota: "#f5c518", texto: "#1b1a19", dibujar: "#c8102e", forma: "#c8102e" },
+  impresora: null,
+  imprimirGris: false,
   grosor: 2,
   forma: "rect",
   escala: 1, // escala de los planos al medir (1:N)
@@ -66,3 +70,6 @@ export function ponerIdioma(i) {
   document.documentElement.lang = i;
   guardar();
 }
+
+/** El color con el que pinta una herramienta. */
+export const colorDe = (herramienta) => ajustes.colores?.[herramienta] ?? ajustes.color ?? "#c8102e";

@@ -16,23 +16,25 @@
   }
   function abajo(e) {
     svg.setPointerCapture(e.pointerId);
-    actual = [punto(e)];
-    trazos.push(actual);
+    // Se trabaja sobre el trazo que ya está dentro del estado (el proxy), no sobre
+    // una copia: si no, solo se guardaba el primer punto de cada trazo.
+    trazos.push([punto(e)]);
+    actual = trazos[trazos.length - 1];
   }
   function mover(e) {
     if (!actual) return;
     actual.push(punto(e));
-    trazos = trazos;
   }
 
   function usar() {
-    const pts = trazos.flat();
+    const validos = trazos.filter((l) => l.length > 1);
+    const pts = validos.flat();
     if (!pts.length) return;
     const x0 = Math.min(...pts.map((p) => p[0])), x1 = Math.max(...pts.map((p) => p[0]));
     const y0 = Math.min(...pts.map((p) => p[1])), y1 = Math.max(...pts.map((p) => p[1]));
     const ancho = Math.max(1, x1 - x0);
     ajustes.firma = {
-      trazos: trazos.filter((l) => l.length > 1).map((l) => l.map(([x, y]) => [(x - x0) / ancho, (y - y0) / ancho])),
+      trazos: validos.map((l) => l.map(([x, y]) => [(x - x0) / ancho, (y - y0) / ancho])),
       proporcion: Math.max(0.05, (y1 - y0) / ancho),
     };
     guardar();

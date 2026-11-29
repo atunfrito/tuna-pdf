@@ -7,6 +7,7 @@
 
 mod comandos;
 mod extras;
+mod imprimir;
 mod motor;
 mod win;
 
@@ -229,7 +230,7 @@ pub fn run() {
             comandos::proteger, comandos::protegido, comandos::comprimir, comandos::campos, comandos::poner_campo, comandos::borrar_formulario,
             comandos::comentarios, comandos::editar_comentario, comandos::borrar_anotacion_i, comandos::mover_anotacion, comandos::ocr,
             comandos::redactar, comandos::dividir, comandos::exportar_imagenes, comandos::exportar_texto, comandos::adjuntos,
-            comandos::guardar_adjunto, comandos::anadir_adjunto, comandos::borrar_adjunto, comandos::firmas, comandos::firmar_digital
+            comandos::guardar_adjunto, comandos::anadir_adjunto, comandos::borrar_adjunto, comandos::firmas, comandos::firmar_digital, comandos::impresoras, comandos::imprimir
         ])
         .setup(move |app| {
             let datos = app.path().app_data_dir().unwrap_or_default();

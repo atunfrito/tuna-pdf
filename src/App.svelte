@@ -2,11 +2,12 @@
   import {
     FolderOpen, PanelLeft, Minus, Plus, MoveHorizontal, Maximize, Sun, Moon, X, ChevronLeft, ChevronRight, LoaderCircle, Search,
     BookOpen, Columns2, Rows3, Ellipsis, Info, Combine, Settings, Command, FileText, Printer, Save, LayoutGrid, Undo2, Redo2, Pencil,
-    Lock, BadgeCheck, Minimize2, FileDown, Scissors, ScanText, GitCompare, Presentation, Palette, Eraser,
+    Lock, BadgeCheck, Ruler, Minimize2, FileDown, Scissors, ScanText, GitCompare, Presentation, Palette, Eraser,
   } from "@lucide/svelte";
   import Acciones from "./componentes/Acciones.svelte";
   import Comparar from "./componentes/Comparar.svelte";
   import Presentacion from "./componentes/Presentacion.svelte";
+  import Imprimir from "./componentes/Imprimir.svelte";
   import Controles from "./componentes/Controles.svelte";
   import Segmentado from "./componentes/Segmentado.svelte";
   import Visor from "./componentes/Visor.svelte";
@@ -31,10 +32,10 @@
   let paleta = $state(false);
   let menuMas = $state(false);
   let visor = $state();
-  let impresion = $state(null);
   let accion = $state(null); // propiedades | proteger | firmar | comprimir | exportar | dividir | ocr
   let comparar = $state(null); // ruta del otro PDF
   let presentando = $state(false);
+  let imprimiendo = $state(false);
 
   async function elegirComparar() {
     const { open } = await import("@tauri-apps/plugin-dialog");
@@ -111,16 +112,7 @@
     }
   }
 
-  // Imprimir: las páginas a unos 150 ppp en un bloque que solo sale al imprimir.
-  async function imprimir() {
-    if (!p) return;
-    avisar(t("Preparando la impresión…"));
-    impresion = p.paginas.map((pg, i) => ({ url: urlPagina(p, i, 2.1), ancho: pg.w, alto: pg.h }));
-    await new Promise((r) => requestAnimationFrame(r));
-    await Promise.all([...document.querySelectorAll("#impresion img")].map((img) => img.decode().catch(() => {})));
-    window.print();
-    impresion = null;
-  }
+  const imprimir = () => p && (imprimiendo = true);
 
   const herramientaTecla = { v: "seleccionar", h: "resaltar", u: "subrayar", s: "tachar", n: "nota", t: "texto", p: "dibujar", r: "forma", e: "goma", f: "firmar", x: "tachar_seguro", m: "medir" };
 
@@ -156,7 +148,7 @@
     if (doc.organizar) return;
     if (e.key === "Escape") return (p.seleccion = null), (doc.herramienta = "seleccionar");
     if (!e.ctrlKey && !e.altKey && herramientaTecla[k]) {
-      if (k === "f" && !ajustes.firma) return (firma = true);
+      if (k === "f" && !ajustes.firma?.trazos?.length) return (firma = true);
       return (doc.herramienta = herramientaTecla[k]);
     }
     if (e.key === "ArrowRight" || (e.key === "PageDown" && p.vista.ajuste === "pagina")) return e.preventDefault(), irA(p.vista.pagina + (p.vista.modo === "doble" ? 2 : 1));
@@ -294,6 +286,8 @@
               {#if p}
                 <button type="button" class="op" onclick={() => guardar(p, true)}><Save size={15} strokeWidth={1.75} /><span class="txt">{t("Guardar como (Ctrl Shift S)")}</span></button>
                 <button type="button" class="op" onclick={imprimir}><Printer size={15} strokeWidth={1.75} /><span class="txt">{t("Imprimir (Ctrl P)")}</span></button>
+                <button type="button" class="op" onclick={() => (doc.organizar = true)}><LayoutGrid size={15} strokeWidth={1.75} /><span class="txt">{t("Organizar páginas")}</span><kbd>Ctrl G</kbd></button>
+                <button type="button" class="op" onclick={() => (doc.herramienta = "medir")}><Ruler size={15} strokeWidth={1.75} /><span class="txt">{t("Medir (M)")}</span></button>
                 <button type="button" class="op" onclick={() => (presentando = true)}><Presentation size={15} strokeWidth={1.75} /><span class="txt">{t("Presentación")}</span><kbd>F5</kbd></button>
                 <div class="linea"></div>
                 <button type="button" class="op" onclick={() => (accion = "propiedades")}><Info size={15} strokeWidth={1.75} /><span class="txt">{t("Propiedades")}</span></button>
@@ -326,7 +320,7 @@
       </div>
     </header>
     {#if p && ajustes.herramientas && !doc.organizar}
-      <Herramientas {p} onimprimir={imprimir} onfirma={() => (firma = true)} />
+      <Herramientas {p} onfirma={() => (firma = true)} />
     {/if}
   {/if}
 
@@ -387,11 +381,7 @@
 {#if accion && p}<Acciones tipo={accion} oncerrar={() => (accion = null)} />{/if}
 {#if presentando && p}<Presentacion {p} oncerrar={() => (presentando = false)} />{/if}
 {#if paleta}<Paleta {acciones} oncerrar={() => (paleta = false)} />{/if}
-{#if impresion}
-  <div id="impresion">
-    {#each impresion as pg}<img src={pg.url} alt="" style="aspect-ratio:{pg.ancho}/{pg.alto}" />{/each}
-  </div>
-{/if}
+{#if imprimiendo && p}<Imprimir oncerrar={() => (imprimiendo = false)} />{/if}
 
 <style>
   .app { height: 100vh; display: flex; flex-direction: column; }
@@ -458,11 +448,4 @@
   :global(.gira) { animation: girar 0.9s linear infinite; }
   @keyframes girar { to { rotate: 360deg; } }
 
-  #impresion { display: none; }
-  @media print {
-    .app { display: none !important; }
-    :global(html), :global(body) { height: auto; overflow: visible; background: #fff; }
-    #impresion { display: block; }
-    #impresion img { display: block; width: 100%; height: auto; page-break-after: always; break-after: page; }
-  }
 </style>

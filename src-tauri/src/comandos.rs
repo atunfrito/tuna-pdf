@@ -175,3 +175,34 @@ pub async fn firmar_digital(id: u32, ruta: String, motivo: String, window: tauri
     std::fs::write(&ruta, firmado).map_err(|e| e.to_string())?;
     Ok(Some(cert.nombre.clone()))
 }
+
+#[derive(Serialize)]
+pub struct Impresoras {
+    lista: Vec<String>,
+    defecto: Option<String>,
+}
+
+#[tauri::command]
+pub async fn impresoras() -> Impresoras {
+    let (lista, defecto) = crate::imprimir::impresoras();
+    Impresoras { lista, defecto }
+}
+
+/// Imprime las páginas elegidas. Va avisando con el evento «impresion» (hechas, total).
+#[tauri::command]
+pub async fn imprimir(id: u32, impresora: String, paginas: Vec<i32>, copias: u32, gris: bool, nombre: String, app: tauri::AppHandle, m: State<'_, Motor>) -> R<()> {
+    use tauri::Emitter;
+    let trabajo = crate::imprimir::Trabajo::empezar(&impresora, &nombre)?;
+    let (aw, ah) = (trabajo.hoja.ancho, trabajo.hoja.alto);
+    let total = paginas.len() as u32 * copias.max(1);
+    let mut hechas = 0;
+    for _ in 0..copias.max(1) {
+        for &p in &paginas {
+            let (px, w, h, dw, dh) = m.pintar_para_imprimir(id, p, aw, ah, gris)?;
+            trabajo.pagina(&px, w, h, dw, dh)?;
+            hechas += 1;
+            let _ = app.emit("impresion", (hechas, total));
+        }
+    }
+    trabajo.terminar()
+}

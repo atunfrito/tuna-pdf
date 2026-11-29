@@ -513,3 +513,51 @@ fn ocr_pagina(pdf: &mut PdfDocument<'static>, p: i32) -> Result<(), String> {
     }
     pagina.regenerate_content().map_err(err)
 }
+
+impl Motor {
+    /// Página lista para la impresora: BGRA (girada si hace falta para que quepa
+    /// mejor) y el tamaño que ocupa en la hoja. Devuelve (bytes, w, h, dw, dh).
+    pub fn pintar_para_imprimir(&self, id: u32, p: i32, ancho: i32, alto: i32, gris: bool) -> Result<(Vec<u8>, i32, i32, i32, i32), String> {
+        self.con(id, |d| {
+            let pagina = d.pdf.pages().get(p).map_err(err)?;
+            let (vw, vh) = (pagina.width().value, pagina.height().value);
+            let girar = (vw > vh) != (ancho > alto);
+            let (pw, ph) = if girar { (vh, vw) } else { (vw, vh) };
+            let s = (ancho as f32 / pw).min(alto as f32 / ph);
+            let (dw, dh) = ((pw * s) as i32, (ph * s) as i32);
+            let sr = s.min(300.0 / 72.0);
+            let cfg = PdfRenderConfig::new()
+                .set_target_width((vw * sr).round().max(1.0) as i32)
+                .render_form_data(true)
+                .render_annotations(true)
+                .use_print_quality(true)
+                .set_reverse_byte_order(false);
+            let b = pagina.render_with_config(&cfg).map_err(err)?;
+            let (w, h) = (b.width() as i32, b.height() as i32);
+            let mut px = b.as_raw_bytes();
+            px.truncate((w * h * 4) as usize);
+            if gris {
+                for c in px.chunks_exact_mut(4) {
+                    let l = ((c[2] as u32 * 299 + c[1] as u32 * 587 + c[0] as u32 * 114) / 1000) as u8;
+                    c[0] = l;
+                    c[1] = l;
+                    c[2] = l;
+                }
+            }
+            if !girar {
+                return Ok((px, w, h, dw, dh));
+            }
+            // Giro de 90° a la derecha.
+            let mut out = vec![0u8; px.len()];
+            for y in 0..h {
+                for x in 0..w {
+                    let (nx, ny) = (h - 1 - y, x);
+                    let o = ((ny * h + nx) * 4) as usize;
+                    let i = ((y * w + x) * 4) as usize;
+                    out[o..o + 4].copy_from_slice(&px[i..i + 4]);
+                }
+            }
+            Ok((out, h, w, dw, dh))
+        })
+    }
+}
