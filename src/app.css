@@ -118,7 +118,7 @@ svg.lucide { display: block; flex: none; }
 
 /* ---- Lector ------------------------------------------------------------
    El visor es la «mesa»: el fondo de la barra lateral con una retícula de
-   puntos muy suave (idea del prototipo de tuna-read); las hojas flotan encima
+   puntos muy suave (idea del prototipo de tuna-pdf); las hojas flotan encima
    con la sombra de los elementos elegidos. Sin colores nuevos. */
 :root { --hoja: 0 1px 2px rgba(0, 0, 0, 0.12), 0 8px 24px rgba(0, 0, 0, 0.08); }
 :root[data-theme="dark"] { --hoja: 0 1px 2px rgba(0, 0, 0, 0.4), 0 10px 30px rgba(0, 0, 0, 0.35); }

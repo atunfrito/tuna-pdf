@@ -60,7 +60,7 @@
   const etiqueta = $derived(p?.paginas[p.vista.pagina]?.label ?? "");
 
   $effect(() => {
-    const titulo = p ? `${p.nombre} · tuna-read` : "tuna-read";
+    const titulo = p ? `${p.nombre} · tuna-pdf` : "tuna-pdf";
     document.title = titulo;
     if (enTauri) import("@tauri-apps/api/window").then(({ getCurrentWindow }) => getCurrentWindow().setTitle(titulo));
   });

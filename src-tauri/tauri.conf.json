@@ -1,8 +1,8 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
-  "productName": "tuna-read",
+  "productName": "tuna-pdf",
   "version": "0.1.0",
-  "identifier": "es.atunfrito.tunaread",
+  "identifier": "es.atunfrito.tunapdf",
   "build": {
     "beforeDevCommand": "npm run vite",
     "devUrl": "http://localhost:1420",

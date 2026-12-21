@@ -1,11 +1,11 @@
 [package]
-name = "tuna-read"
+name = "tuna-pdf"
 version = "0.1.0"
 edition = "2024"
 license = "MIT"
 
 [lib]
-name = "tunaread_lib"
+name = "tunapdf_lib"
 crate-type = ["rlib"]
 
 [build-dependencies]

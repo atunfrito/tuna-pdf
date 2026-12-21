@@ -62,7 +62,7 @@ impl Certificado {
             let cert = CryptUIDlgSelectCertificateFromStore(
                 almacen,
                 Some(HWND(ventana as _)),
-                w!("tuna-read"),
+                w!("tuna-pdf"),
                 w!("Elige el certificado con el que firmar"),
                 0,
                 0,

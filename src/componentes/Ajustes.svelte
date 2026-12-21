@@ -66,7 +66,7 @@
   <!-- svelte-ignore a11y_click_events_have_key_events -->
   <div class="modal ajustes" role="dialog" aria-modal="true" aria-label={t("Ajustes")} tabindex="-1" onclick={(e) => e.stopPropagation()} onkeydown={(e) => e.key === "Escape" && oncerrar()}>
     <div class="lado">
-      <span class="marca">tuna-read<i>.</i></span>
+      <span class="marca">tuna-pdf<i>.</i></span>
       {#each PESTANAS as p (p.id)}
         <button type="button" class="tab" class:activa={pestana === p.id} onclick={() => (pestana = p.id)}>
           <p.icono size={14} strokeWidth={1.9} />{p.texto}
@@ -116,7 +116,7 @@
           <div class="acerca">
             <img src={logo} alt="" width="72" height="72" draggable="false" />
             <span class="nombre">
-              <span class="marca grande">tuna-read<i>.</i></span>
+              <span class="marca grande">tuna-pdf<i>.</i></span>
               <span class="ver">v0.1.0</span>
             </span>
           </div>

@@ -650,7 +650,7 @@ mod tests {
         assert!(m.deshacer(id, false).unwrap().is_some());
         let tile = m.pintar(id, 0, 4.0, Some([512, 512, 256, 256])).unwrap();
         assert_eq!(tile.len(), 54 + 256 * 256 * 4);
-        let salida = std::env::temp_dir().join("tuna-read-prueba.pdf");
+        let salida = std::env::temp_dir().join("tuna-pdf-prueba.pdf");
         m.guardar(id, salida.to_str().unwrap()).unwrap();
         let b = m.abrir(salida.to_str().unwrap(), None).unwrap();
         let anots = m.con(b.id, |d| Ok(d.pdf.pages().iter().map(|p| p.annotations().len()).sum::<usize>())).unwrap();
@@ -663,10 +663,10 @@ mod tests {
             Ok(())
         }).unwrap();
         let img = m.pintar(b.id, p + 1, 1.5, None).unwrap();
-        std::fs::write(std::env::temp_dir().join("tuna-read-anotada.bmp"), img).unwrap();
+        std::fs::write(std::env::temp_dir().join("tuna-pdf-anotada.bmp"), img).unwrap();
         println!("guardado: {} páginas, {} anotaciones en total, en {}", b.paginas.len(), anots, salida.display());
-        m.extraer(b.id, vec![0, 2], std::env::temp_dir().join("tuna-read-extraido.pdf").to_str().unwrap()).unwrap();
-        unir(&[ruta.clone(), salida.to_string_lossy().into_owned()], std::env::temp_dir().join("tuna-read-unido.pdf").to_str().unwrap()).unwrap();
+        m.extraer(b.id, vec![0, 2], std::env::temp_dir().join("tuna-pdf-extraido.pdf").to_str().unwrap()).unwrap();
+        unir(&[ruta.clone(), salida.to_string_lossy().into_owned()], std::env::temp_dir().join("tuna-pdf-unido.pdf").to_str().unwrap()).unwrap();
     }
 }
 

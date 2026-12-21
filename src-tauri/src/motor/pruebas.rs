@@ -8,7 +8,7 @@ use crate::extras;
 fn avanzadas() {
     let Ok(ruta) = std::env::var("TUNA_PDF") else { return };
     iniciar(Path::new(".")).unwrap();
-    let tmp = std::env::temp_dir().join("tuna-read-pruebas");
+    let tmp = std::env::temp_dir().join("tuna-pdf-pruebas");
     let _ = std::fs::create_dir_all(&tmp);
     let m = Motor::default();
     let id = m.abrir(&ruta, None).unwrap().id;

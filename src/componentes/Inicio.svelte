@@ -29,7 +29,7 @@
     <div class="hola">
       <img src={logo} alt="" width="56" height="56" draggable="false" />
       <span>
-        <h1>{t("Te damos la bienvenida a")} <span class="marca">tuna-read<i>.</i></span></h1>
+        <h1>{t("Te damos la bienvenida a")} <span class="marca">tuna-pdf<i>.</i></span></h1>
         <p>{t("Tu mesa de trabajo de PDF: en tu equipo, privada y rápida.")}</p>
       </span>
     </div>
@@ -76,7 +76,7 @@
 
     <section class="privacidad">
       <span class="etiqueta">{t("Privacidad")}</span>
-      <p>{t("tuna-read funciona sin conexión: sin cuentas, sin telemetría y sin subir nada a ninguna nube.")}</p>
+      <p>{t("tuna-pdf funciona sin conexión: sin cuentas, sin telemetría y sin subir nada a ninguna nube.")}</p>
     </section>
   </div>
 </div>

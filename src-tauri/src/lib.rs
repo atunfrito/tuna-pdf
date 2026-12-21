@@ -1,4 +1,4 @@
-//! tuna-read: interfaz Svelte; los PDF los lee, pinta y edita PDFium (motor.rs).
+//! tuna-pdf: interfaz Svelte; los PDF los lee, pinta y edita PDFium (motor.rs).
 //!
 //! Las páginas llegan por el protocolo `pdf://`:
 //! `http://pdf.localhost/{doc}/{rev}/{página}/{escala×1000}[/{x}/{y}/{w}/{h}]`
@@ -243,6 +243,13 @@ pub fn run() {
         ])
         .setup(move |app| {
             let datos = app.path().app_data_dir().unwrap_or_default();
+            // La app se llamaba tuna-read: sus ajustes (firma, recientes, tema…) pasan a la carpeta nueva.
+            if !datos.join("ajustes.json").exists() {
+                if let Some(vieja) = datos.parent().map(|d| d.join("es.atunfrito.tunaread").join("ajustes.json")).filter(|v| v.exists()) {
+                    let _ = std::fs::create_dir_all(&datos);
+                    let _ = std::fs::copy(vieja, datos.join("ajustes.json"));
+                }
+            }
             let oscuro = match tema_guardado(&datos).as_deref() {
                 Some("dark") => true,
                 Some("light") => false,
@@ -254,7 +261,7 @@ pub fn run() {
                 "fallo": fallo_motor,
             });
             WebviewWindowBuilder::new(app, "main", WebviewUrl::default())
-                .title("tuna-read")
+                .title("tuna-pdf")
                 .inner_size(1280.0, 860.0)
                 .min_inner_size(720.0, 480.0)
                 .center()
@@ -267,5 +274,5 @@ pub fn run() {
             Ok(())
         })
         .run(tauri::generate_context!())
-        .expect("error al arrancar tuna-read");
+        .expect("error al arrancar tuna-pdf");
 }

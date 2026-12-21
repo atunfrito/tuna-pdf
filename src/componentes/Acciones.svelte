@@ -162,7 +162,7 @@
           <dd>
             {#if firmas.length}
               {#each firmas as [mot, f]}<span class="firma"><BadgeCheck size={13} strokeWidth={2} />{fecha(f)}{mot ? ` · ${mot}` : ""}</span>{/each}
-              <span class="pista">{t("tuna-read no comprueba si la firma es válida.")}</span>
+              <span class="pista">{t("tuna-pdf no comprueba si la firma es válida.")}</span>
             {:else}{t("No")}{/if}
           </dd>
         </dl>

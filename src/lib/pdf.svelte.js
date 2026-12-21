@@ -127,7 +127,7 @@ export async function cerrar(i = doc.activa) {
 async function preguntarGuardar(p) {
   const { message } = await import("@tauri-apps/plugin-dialog");
   const r = await message(t("¿Guardar los cambios de «{n}»?", { n: p.nombre }), {
-    title: "tuna-read",
+    title: "tuna-pdf",
     kind: "warning",
     buttons: { yes: t("Guardar"), no: t("No guardar"), cancel: t("Cancelar") },
   });

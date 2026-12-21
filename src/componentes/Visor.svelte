@@ -544,7 +544,7 @@
   // Un enlace de un PDF puede llevar a cualquier sitio: se enseña antes de abrirlo.
   async function abrirEnlace(url) {
     const { ask } = await import("@tauri-apps/plugin-dialog");
-    const si = await ask(`${t("Este PDF quiere abrir:")}\n\n${url}`, { title: "tuna-read", kind: "warning", okLabel: t("Abrir"), cancelLabel: t("Cancelar") });
+    const si = await ask(`${t("Este PDF quiere abrir:")}\n\n${url}`, { title: "tuna-pdf", kind: "warning", okLabel: t("Abrir"), cancelLabel: t("Cancelar") });
     if (si) invocar("abrir_url", { url }).catch((e) => avisar(String(e), "err"));
   }
 
