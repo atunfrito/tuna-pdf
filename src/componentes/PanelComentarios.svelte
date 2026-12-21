@@ -24,7 +24,6 @@
 </script>
 
 <div class="lista">
-  <div class="etiqueta tit">{t("Comentarios")} <span class="num">{lista.length || ""}</span></div>
   {#each lista as c (c.p + ":" + c.i)}
     {@const I = ICONOS[c.tipo] ?? Square}
     <div class="item" class:actual={c.p === p.vista.pagina}>
@@ -47,8 +46,7 @@
 </div>
 
 <style>
-  .lista { flex: 1; overflow-y: auto; padding: 6px 8px 14px; }
-  .tit { padding: 6px 8px; display: flex; gap: 6px; }
+  .lista { flex: 1; overflow-y: auto; padding: 2px 8px 14px; }
   .item { position: relative; padding: 6px 8px 8px; border-radius: 8px; margin-bottom: 4px; transition: background-color .15s; }
   .item:hover { background: var(--hov); }
   .item.actual { background: var(--chip); }

@@ -1,8 +1,16 @@
 <script>
+  // Distribución como la de PdfCraft, con el diseño de tuna-fonts:
+  //  · arriba, Inicio, las pestañas de archivo y «Abrir»;
+  //  · debajo, «Menú», los modos (todas · leer · editar · convertir · firmar), el
+  //    buscador de acciones y guardar, imprimir, propiedades;
+  //  · a la izquierda, el panel de herramientas del modo;
+  //  · sobre el documento, la paleta flotante de anotar;
+  //  · a la derecha, el panel abierto desde el riel (con página y zoom abajo).
   import {
-    FolderOpen, PanelLeft, Minus, Plus, MoveHorizontal, Maximize, Sun, Moon, X, ChevronLeft, ChevronRight, LoaderCircle, Search,
-    BookOpen, Columns2, Rows3, Ellipsis, Info, Combine, Settings, Command, FileText, Printer, Save, LayoutGrid, Undo2, Redo2, Pencil,
-    Lock, BadgeCheck, Ruler, Minimize2, Strikethrough, Copy, TextSelect, Highlighter, Underline, FileDown, Scissors, ScanText, GitCompare, Presentation, Palette, Eraser,
+    FolderOpen, PanelLeft, Sun, Moon, X, Plus, Search, Columns2, BookOpen, Ellipsis, Info, Combine, Settings, Command, FileText, Printer, Save,
+    LayoutGrid, Undo2, Redo2, Lock, BadgeCheck, Ruler, Minimize2, Strikethrough, Copy, TextSelect, Highlighter, Underline, FileDown, Scissors,
+    ScanText, GitCompare, Presentation, Palette, Eraser, MessageSquarePlus, PenLine, Type, FileOutput, ShieldCheck, Signature, Bookmark,
+    TextCursorInput, Home, MoveHorizontal, Maximize,
   } from "@lucide/svelte";
   import Acciones from "./componentes/Acciones.svelte";
   import Comparar from "./componentes/Comparar.svelte";
@@ -14,7 +22,10 @@
   import Segmentado from "./componentes/Segmentado.svelte";
   import Visor from "./componentes/Visor.svelte";
   import Lateral from "./componentes/Lateral.svelte";
+  import Riel from "./componentes/Riel.svelte";
   import Herramientas from "./componentes/Herramientas.svelte";
+  import PanelHerramientas from "./componentes/PanelHerramientas.svelte";
+  import Inicio from "./componentes/Inicio.svelte";
   import Buscar from "./componentes/Buscar.svelte";
   import Organizar from "./componentes/Organizar.svelte";
   import Firma from "./componentes/Firma.svelte";
@@ -23,36 +34,26 @@
   import Avisos from "./componentes/Avisos.svelte";
   import { ajustes, cargarAjustes, guardar as guardarAjustes, ponerTema, cambiarTema, enTauri, fallo } from "./lib/ajustes.svelte.js";
   import {
-    doc, activa, abrir, pedirArchivo, cerrar, irA, zoomPaso, ponerZoom, guardar, deshacer, quitarReciente, unirPdfs, urlPagina, avisar, buscar as buscarDoc,
+    doc, activa, abrir, pedirArchivo, cerrar, irA, zoomPaso, ponerZoom, guardar, deshacer, unirPdfs, avisar, buscar as buscarDoc, cambiar,
   } from "./lib/pdf.svelte.js";
   import { t } from "./lib/i18n.svelte.js";
   import logo from "./assets/logo.svg";
 
   let arrastrando = $state(false);
-  let campoPagina = $state("");
-  let dialogo = $state(null); // clave | propiedades | ajustes
+  let dialogo = $state(null); // clave | ajustes
   let firma = $state(false);
   let paleta = $state(false);
-  let menu = $state(null); // { x, y, opciones } del menú abierto
+  let menu = $state(null); // { de, x, y, opciones, ancho }
   let visor = $state();
   let accion = $state(null); // propiedades | proteger | firmar | comprimir | exportar | dividir | ocr
   let comparar = $state(null); // ruta del otro PDF
   let presentando = $state(false);
   let imprimiendo = $state(false);
 
-  async function elegirComparar() {
-    const { open } = await import("@tauri-apps/plugin-dialog");
-    const r = await open({ filters: [{ name: "PDF", extensions: ["pdf"] }] });
-    if (r) comparar = r;
-  }
-
   const p = $derived(activa());
   const n = $derived(p?.paginas.length ?? 0);
   const etiqueta = $derived(p?.paginas[p.vista.pagina]?.label ?? "");
 
-  $effect(() => {
-    campoPagina = etiqueta;
-  });
   $effect(() => {
     const titulo = p ? `${p.nombre} · tuna-read` : "tuna-read";
     document.title = titulo;
@@ -96,16 +97,16 @@
     return () => quitar.forEach((q) => q());
   });
 
-  function irAEtiqueta() {
-    const v = campoPagina.trim();
-    let i = p.paginas.findIndex((x) => x.label === v);
-    if (i < 0 && /^\d+$/.test(v)) i = Number(v) - 1;
-    if (i >= 0 && i < n) irA(i);
-    else campoPagina = etiqueta;
+  async function elegirComparar() {
+    const { open } = await import("@tauri-apps/plugin-dialog");
+    const r = await open({ filters: [{ name: "PDF", extensions: ["pdf"] }] });
+    if (r) comparar = r;
   }
 
-  const alternarLateral = () => ((ajustes.lateral = !ajustes.lateral), guardarAjustes());
-  const alternarHerramientas = () => ((ajustes.herramientas = !ajustes.herramientas), guardarAjustes());
+  const alternarPanelIzq = () => ((ajustes.panelIzq = !ajustes.panelIzq), guardarAjustes());
+  const panel = (id) => ((ajustes.panel = id), guardarAjustes());
+  const herramienta = (id) => (id === "firmar" && !ajustes.firma?.trazos?.length ? (firma = true) : (doc.herramienta = id));
+  const ponerModo = (m) => ((ajustes.modo = m), guardarAjustes(), m === "leer" && (doc.herramienta = "seleccionar"));
 
   async function leer(si = !doc.leer) {
     doc.leer = si;
@@ -114,41 +115,83 @@
       getCurrentWindow().setFullscreen(si);
     }
   }
-
   const imprimir = () => p && (imprimiendo = true);
+  const irInicio = () => ((doc.activa = -1), (doc.organizar = false));
 
-  // Menú «más» (Menu.svelte, el de tuna-fonts), anclado bajo su botón.
+  // Herramientas recomendadas desde la pantalla de inicio (tras abrir el PDF).
+  function desdeInicio(id) {
+    if (id === "organizar") doc.organizar = true;
+    else if (id === "comentar") ((ajustes.modo = "editar"), herramienta("nota"));
+    else if (id === "firmar") ((ajustes.modo = "firmar"), herramienta("firmar"));
+    else if (id === "proteger") accion = "proteger";
+    else if (id === "ocr") accion = "ocr";
+  }
+
+  // Las herramientas de cada modo (panel de la izquierda). Las de «todas» van
+  // agrupadas por secciones, como en PdfCraft.
+  const H = $derived({
+    exportar: { id: "exportar", icono: FileDown, nombre: t("Exportar un PDF"), hacer: () => (accion = "exportar") },
+    rellenar: { id: "rellenar", icono: TextCursorInput, nombre: t("Rellenar formulario"), hacer: () => herramienta("seleccionar") },
+    firmar: { id: "firmar", icono: Signature, nombre: t("Firmar con tu firma"), atajo: "F", hacer: () => herramienta("firmar") },
+    certificado: { id: "certificado", icono: BadgeCheck, nombre: t("Firmar con certificado"), hacer: () => (accion = "firmar") },
+    comentar: { id: "nota", icono: MessageSquarePlus, nombre: t("Añadir comentarios"), atajo: "N", hacer: () => herramienta("nota") },
+    resaltar: { id: "resaltar", icono: Highlighter, nombre: t("Resaltar texto"), atajo: "H", hacer: () => herramienta("resaltar") },
+    tachar: { id: "tachar", icono: Strikethrough, nombre: t("Tachar texto"), atajo: "S", hacer: () => herramienta("tachar") },
+    texto: { id: "texto", icono: Type, nombre: t("Añadir texto"), atajo: "T", hacer: () => herramienta("texto") },
+    dibujar: { id: "dibujar", icono: PenLine, nombre: t("Dibujar"), atajo: "P", hacer: () => herramienta("dibujar") },
+    combinar: { id: "combinar", icono: Combine, nombre: t("Combinar archivos"), hacer: unirPdfs },
+    organizar: { id: "organizar", icono: LayoutGrid, nombre: t("Organizar páginas"), atajo: "Ctrl G", hacer: () => (doc.organizar = true) },
+    extraer: { id: "extraer", icono: FileOutput, nombre: t("Extraer páginas"), hacer: () => (doc.organizar = true) },
+    dividir: { id: "dividir", icono: Scissors, nombre: t("Dividir un PDF"), hacer: () => (accion = "dividir") },
+    ocr: { id: "ocr", icono: ScanText, nombre: t("Escanear y OCR"), hacer: () => (accion = "ocr") },
+    proteger: { id: "proteger", icono: ShieldCheck, nombre: t("Proteger un PDF"), hacer: () => (accion = "proteger") },
+    tachado: { id: "tachar_seguro", icono: Eraser, nombre: t("Tachado seguro"), atajo: "X", hacer: () => herramienta("tachar_seguro") },
+    comprimir: { id: "comprimir", icono: Minimize2, nombre: t("Comprimir un PDF"), hacer: () => (accion = "comprimir") },
+    medir: { id: "medir", icono: Ruler, nombre: t("Medir"), atajo: "M", hacer: () => herramienta("medir") },
+    comparar: { id: "comparar", icono: GitCompare, nombre: t("Comparar archivos"), hacer: elegirComparar },
+    presentar: { id: "presentar", icono: Presentation, nombre: t("Presentación"), atajo: "F5", hacer: () => (presentando = true) },
+    lectura: { id: "lectura", icono: BookOpen, nombre: t("Modo lectura"), atajo: "F11", hacer: () => leer(true) },
+    buscar: { id: "buscar", icono: Search, nombre: t("Buscar en el PDF"), atajo: "Ctrl F", hacer: () => (doc.buscar = true) },
+    colores: { id: "colores", icono: Palette, nombre: t("Colores de lectura"), hacer: () => ((ajustes.lectura = { normal: "sepia", sepia: "noche", noche: "gris", gris: "normal" }[ajustes.lectura] ?? "normal"), guardarAjustes()) },
+    doble: { id: "doble", icono: Columns2, nombre: t("Dos páginas"), hacer: () => p && (p.vista.modo = p.vista.modo === "doble" ? "continua" : "doble") },
+    marcadores: { id: "marcadores", icono: Bookmark, nombre: t("Marcadores"), hacer: () => panel("marcadores") },
+    propiedades: { id: "propiedades", icono: Info, nombre: t("Propiedades"), hacer: () => (accion = "propiedades") },
+  });
+  const sec = (s) => ({ seccion: s });
+  const MODOS = $derived({
+    todas: {
+      titulo: t("Todas las herramientas"),
+      lista: [
+        H.exportar, H.firmar, H.comentar, H.combinar, H.organizar, H.ocr, H.proteger, H.tachado, H.comprimir, H.certificado,
+        H.dividir, H.medir, H.comparar, H.presentar, H.propiedades,
+      ],
+    },
+    leer: { titulo: t("Leer"), lista: [H.buscar, H.marcadores, H.doble, H.colores, H.lectura, H.presentar] },
+    editar: {
+      titulo: t("Editar"),
+      lista: [sec(t("Comentar")), H.comentar, H.resaltar, H.tachar, H.texto, H.dibujar, sec(t("Páginas")), H.organizar, H.marcadores, sec(t("Más")), H.medir, H.tachado, H.propiedades],
+    },
+    convertir: { titulo: t("Convertir"), lista: [H.exportar, H.comprimir, H.dividir, H.extraer, H.combinar, H.ocr, H.comparar] },
+    firmar: { titulo: t("Firmar y proteger"), lista: [H.rellenar, H.firmar, H.certificado, H.proteger, H.tachado] },
+  });
+  const modo = $derived(MODOS[ajustes.modo] ? ajustes.modo : "todas");
+
+  // Menú «más»: lo que no está en ninguna otra parte.
   function abrirMas(e) {
     if (menu?.de === "mas") return (menu = null);
     const r = e.currentTarget.getBoundingClientRect();
     const o = [
+      { texto: t("Abrir PDF"), icono: FolderOpen, atajo: "Ctrl O", accion: pedirArchivo },
       { texto: t("Acciones"), icono: Command, atajo: "Ctrl K", accion: () => (paleta = true) },
-      { texto: t("Unir varios PDF en uno"), icono: Combine, accion: unirPdfs },
     ];
     if (p) {
       o.push(
-        { separador: true, titulo: t("Documento") },
-        { texto: t("Guardar como"), icono: Save, atajo: "Ctrl Shift S", accion: () => guardar(p, true) },
-        { texto: t("Imprimir"), icono: Printer, atajo: "Ctrl P", accion: imprimir },
-        { texto: t("Organizar páginas"), icono: LayoutGrid, atajo: "Ctrl G", accion: () => (doc.organizar = true) },
-        { texto: t("Presentación"), icono: Presentation, atajo: "F5", accion: () => (presentando = true) },
-        { texto: t("Propiedades"), icono: Info, accion: () => (accion = "propiedades") },
-        { separador: true, titulo: t("Herramientas") },
-        { texto: t("Tachar texto"), icono: Strikethrough, atajo: "S", accion: () => (doc.herramienta = "tachar") },
-        { texto: t("Tachado seguro"), icono: Eraser, atajo: "X", accion: () => (doc.herramienta = "tachar_seguro") },
-        { texto: t("Medir"), icono: Ruler, atajo: "M", accion: () => (doc.herramienta = "medir") },
-        { texto: t("Reconocer texto (OCR)"), icono: ScanText, accion: () => (accion = "ocr") },
-        { separador: true, titulo: t("Proteger y compartir") },
-        { texto: t("Contraseña"), icono: Lock, accion: () => (accion = "proteger") },
-        { texto: t("Firmar con certificado"), icono: BadgeCheck, accion: () => (accion = "firmar") },
-        { texto: t("Comprimir"), icono: Minimize2, accion: () => (accion = "comprimir") },
-        { texto: t("Exportar"), icono: FileDown, accion: () => (accion = "exportar") },
-        { texto: t("Dividir"), icono: Scissors, accion: () => (accion = "dividir") },
-        { texto: t("Comparar con otro PDF"), icono: GitCompare, accion: elegirComparar },
+        { separador: true, texto: t("Guardar como"), icono: Save, atajo: "Ctrl Shift S", accion: () => guardar(p, true) },
+        { texto: t("Cerrar pestaña"), icono: X, atajo: "Ctrl W", accion: () => cerrar() },
       );
     }
     o.push({ separador: true, texto: t("Ajustes"), icono: Settings, accion: () => (dialogo = "ajustes") });
-    menu = { de: "mas", x: r.right - 250, y: r.bottom + 6, opciones: o, ancho: 250 };
+    menu = { de: "mas", x: r.right - 230, y: r.bottom + 6, opciones: o, ancho: 230 };
   }
 
   // Clic derecho sobre la página.
@@ -182,7 +225,7 @@
     const k = e.key.toLowerCase();
     if (e.ctrlKey && k === "k") return e.preventDefault(), (paleta = !paleta);
     if (e.ctrlKey && k === "o") return e.preventDefault(), pedirArchivo();
-    if (e.key === "F4") return e.preventDefault(), alternarLateral();
+    if (e.key === "F4") return e.preventDefault(), alternarPanelIzq();
     if (e.key === "F11") return e.preventDefault(), leer();
     if (e.key === "F5" && p) return e.preventDefault(), (presentando = true);
     if (e.key === "Escape" && doc.leer) return leer(false);
@@ -208,57 +251,38 @@
     if (e.ctrlKey && k === "a" && !doc.organizar) return e.preventDefault(), visor?.seleccionarTodo();
     if (doc.organizar) return;
     if (e.key === "Escape") return (p.seleccion = null), (doc.herramienta = "seleccionar");
-    if (!e.ctrlKey && !e.altKey && herramientaTecla[k]) {
-      if (k === "f" && !ajustes.firma?.trazos?.length) return (firma = true);
-      return (doc.herramienta = herramientaTecla[k]);
-    }
+    if (!e.ctrlKey && !e.altKey && herramientaTecla[k]) return herramienta(herramientaTecla[k]);
     if (e.key === "ArrowRight" || (e.key === "PageDown" && p.vista.ajuste === "pagina")) return e.preventDefault(), irA(p.vista.pagina + (p.vista.modo === "doble" ? 2 : 1));
     if (e.key === "ArrowLeft" || (e.key === "PageUp" && p.vista.ajuste === "pagina")) return e.preventDefault(), irA(p.vista.pagina - (p.vista.modo === "doble" ? 2 : 1));
     if (e.key === "Home" && e.ctrlKey) return e.preventDefault(), irA(0);
     if (e.key === "End" && e.ctrlKey) return e.preventDefault(), irA(n - 1);
   }
 
-  // Acciones para Ctrl K.
+  // Acciones para Ctrl K: todas las herramientas y unas cuantas más.
   const acciones = $derived([
     { nombre: t("Abrir PDF"), icono: FolderOpen, atajo: "Ctrl O", hacer: pedirArchivo },
-    { nombre: t("Unir varios PDF en uno"), icono: Combine, hacer: unirPdfs },
+    { nombre: t("Combinar archivos"), icono: Combine, hacer: unirPdfs },
     ...(p
       ? [
           { id: "ir", nombre: t("Página"), icono: FileText, hacer: (x) => irA(x - 1), oculta: true },
-          { nombre: t("Buscar en el documento"), icono: Search, atajo: "Ctrl F", hacer: () => (doc.buscar = true) },
+          ...Object.values(H).filter((h) => h.id !== "combinar").map((h) => ({ nombre: h.nombre, icono: h.icono, atajo: h.atajo, hacer: h.hacer })),
+          { nombre: t("Subrayar"), icono: Underline, atajo: "U", hacer: () => herramienta("subrayar") },
           { nombre: t("Guardar"), icono: Save, atajo: "Ctrl S", hacer: () => guardar(p) },
-          { nombre: t("Guardar como (Ctrl Shift S)"), icono: Save, hacer: () => guardar(p, true) },
-          { nombre: t("Imprimir (Ctrl P)"), icono: Printer, hacer: imprimir },
-          { nombre: t("Organizar páginas"), icono: LayoutGrid, atajo: "Ctrl G", hacer: () => (doc.organizar = true) },
-          { nombre: t("Deshacer (Ctrl Z)"), icono: Undo2, hacer: () => deshacer(p) },
-          { nombre: t("Rehacer (Ctrl Y)"), icono: Redo2, hacer: () => deshacer(p, true) },
+          { nombre: t("Guardar como"), icono: Save, atajo: "Ctrl Shift S", hacer: () => guardar(p, true) },
+          { nombre: t("Imprimir"), icono: Printer, atajo: "Ctrl P", hacer: imprimir },
+          { nombre: t("Deshacer"), icono: Undo2, atajo: "Ctrl Z", hacer: () => deshacer(p) },
+          { nombre: t("Rehacer"), icono: Redo2, atajo: "Ctrl Y", hacer: () => deshacer(p, true) },
           { nombre: t("Primera página"), icono: FileText, atajo: "Ctrl Inicio", hacer: () => irA(0) },
           { nombre: t("Última página"), icono: FileText, atajo: "Ctrl Fin", hacer: () => irA(n - 1) },
           { nombre: t("Ajustar al ancho"), icono: MoveHorizontal, atajo: "Ctrl 0", hacer: () => (p.vista.ajuste = "ancho") },
           { nombre: t("Página entera"), icono: Maximize, hacer: () => (p.vista.ajuste = "pagina") },
-          { nombre: t("Dos páginas"), icono: Columns2, hacer: () => (p.vista.modo = p.vista.modo === "doble" ? "continua" : "doble") },
-          { nombre: t("Modo lectura (F11)"), icono: BookOpen, atajo: "F11", hacer: () => leer(true) },
-          { nombre: t("Firmar (F)"), icono: Pencil, hacer: () => (ajustes.firma ? (doc.herramienta = "firmar") : (firma = true)) },
-          { nombre: t("Cambiar firma"), icono: Pencil, hacer: () => (firma = true) },
-          { nombre: t("Propiedades"), icono: Info, hacer: () => (accion = "propiedades") },
-          { nombre: t("Contraseña"), icono: Lock, hacer: () => (accion = "proteger") },
-          { nombre: t("Firmar con certificado"), icono: BadgeCheck, hacer: () => (accion = "firmar") },
-          { nombre: t("Reconocer texto (OCR)"), icono: ScanText, hacer: () => (accion = "ocr") },
-          { nombre: t("Tachado seguro (X)"), icono: Eraser, hacer: () => (doc.herramienta = "tachar_seguro") },
-          { nombre: t("Medir (M)"), icono: Pencil, hacer: () => (doc.herramienta = "medir") },
-          { nombre: t("Comprimir"), icono: Minimize2, hacer: () => (accion = "comprimir") },
-          { nombre: t("Exportar"), icono: FileDown, hacer: () => (accion = "exportar") },
-          { nombre: t("Dividir"), icono: Scissors, hacer: () => (accion = "dividir") },
-          { nombre: t("Comparar con otro PDF"), icono: GitCompare, hacer: elegirComparar },
-          { nombre: t("Presentación"), icono: Presentation, atajo: "F5", hacer: () => (presentando = true) },
-          { nombre: t("Borrar formulario"), icono: Eraser, hacer: () => import("./lib/pdf.svelte.js").then((m) => m.cambiar(p, "borrar_formulario", {}, { todas: true })) },
-          { nombre: t("Cerrar pestaña (Ctrl W)"), icono: X, hacer: () => cerrar() },
+          { nombre: t("Cambiar firma"), icono: PenLine, hacer: () => (firma = true) },
+          { nombre: t("Borrar formulario"), icono: Eraser, hacer: () => cambiar(p, "borrar_formulario", {}, { todas: true }) },
+          { nombre: t("Cerrar pestaña"), icono: X, atajo: "Ctrl W", hacer: () => cerrar() },
         ]
       : []),
-    { nombre: t("Panel lateral (F4)"), icono: PanelLeft, hacer: alternarLateral },
-    { nombre: t("Herramientas"), icono: Pencil, hacer: alternarHerramientas },
+    { nombre: t("Panel de herramientas"), icono: PanelLeft, atajo: "F4", hacer: alternarPanelIzq },
     { nombre: t("Cambiar tema"), icono: ajustes.tema === "dark" ? Sun : Moon, hacer: cambiarTema },
-    { nombre: t("Colores de lectura"), icono: Palette, hacer: () => ((ajustes.lectura = { normal: "sepia", sepia: "noche", noche: "gris", gris: "normal" }[ajustes.lectura] ?? "normal"), guardarAjustes()) },
     { nombre: t("Ajustes"), icono: Settings, hacer: () => (dialogo = "ajustes") },
   ]);
 </script>
@@ -267,77 +291,26 @@
 
 <div class="app" class:leyendo={doc.leer}>
   {#if !doc.leer}
-    <header data-tauri-drag-region>
-      <span class="logo" data-tauri-drag-region><img src={logo} alt="" draggable="false" /><span class="marca">tuna-read<i>.</i></span></span>
-      <div class="grupo">
-        <button type="button" class="ico" class:activo={ajustes.lateral && p} title={t("Panel lateral (F4)")} onclick={alternarLateral} disabled={!p}>
-          <PanelLeft size={17} strokeWidth={1.75} />
-        </button>
-        <button type="button" class="ico" title={t("Abrir PDF (Ctrl O)")} onclick={pedirArchivo}><FolderOpen size={17} strokeWidth={1.75} /></button>
-      </div>
-
+    <!-- Fila 1: inicio, pestañas y abrir; a la derecha ajustes, tema y ventana. -->
+    <header class="pestanas-fila" data-tauri-drag-region>
+      <button type="button" class="inicio-b" class:activa={!p} title={t("Inicio")} onclick={irInicio}>
+        <img src={logo} alt="" draggable="false" />
+      </button>
       <div class="pestanas" data-tauri-drag-region>
         {#each doc.pestanas as x, i (x.id)}
           <div class="pestana" class:activa={i === doc.activa} title={x.ruta}>
             <button type="button" class="nombre" onclick={() => ((doc.activa = i), (doc.organizar = false))} onauxclick={(e) => e.button === 1 && cerrar(i)}>
+              <FileText size={14} strokeWidth={1.75} />
+              <span class="txt">{x.nombre}</span>
               {#if x.estado.sucio}<span class="punto" title={t("Sin guardar")}></span>{/if}
-              <span class="txt">{x.titulo && doc.pestanas.length === 1 ? x.titulo : x.nombre.replace(/\.pdf$/i, "")}</span>
             </button>
             <button type="button" class="x" title={t("Cerrar pestaña (Ctrl W)")} onclick={() => cerrar(i)}><X size={12} strokeWidth={2} /></button>
           </div>
         {/each}
+        <button type="button" class="abrir-b" title={t("Abrir PDF (Ctrl O)")} onclick={pedirArchivo}><Plus size={15} strokeWidth={2} />{t("Abrir")}</button>
       </div>
-
-      {#if p}
-        <div class="grupo">
-          <button type="button" class="ico" title={t("Página anterior (←)")} onclick={() => irA(p.vista.pagina - 1)} disabled={p.vista.pagina === 0}><ChevronLeft size={17} strokeWidth={1.75} /></button>
-          <span class="paginas num">
-            <input
-              bind:value={campoPagina}
-              onkeydown={(e) => e.key === "Enter" && (irAEtiqueta(), e.target.blur())}
-              onblur={() => (campoPagina = etiqueta)}
-              onfocus={(e) => e.target.select()}
-              aria-label={t("Página")}
-              style="width:{Math.max(2, String(campoPagina).length) + 1.4}ch"
-            />
-            <span class="de">/ {n}</span>
-          </span>
-          <button type="button" class="ico" title={t("Página siguiente (→)")} onclick={() => irA(p.vista.pagina + 1)} disabled={p.vista.pagina >= n - 1}><ChevronRight size={17} strokeWidth={1.75} /></button>
-          <span class="sep"></span>
-          <button type="button" class="ico" title={t("Alejar (Ctrl −)")} onclick={() => zoomPaso(-1)}><Minus size={16} strokeWidth={1.75} /></button>
-          <button type="button" class="zoom num" title={t("Tamaño real (Ctrl 1)")} onclick={() => ponerZoom(1)}>{Math.round(p.vista.zoom * 100)} %</button>
-          <button type="button" class="ico" title={t("Acercar (Ctrl +)")} onclick={() => zoomPaso(1)}><Plus size={16} strokeWidth={1.75} /></button>
-          <span class="seg">
-            <Segmentado
-              opciones={[
-                { valor: "ancho", icono: MoveHorizontal, titulo: t("Ajustar al ancho (Ctrl 0)") },
-                { valor: "pagina", icono: Maximize, titulo: t("Página entera") },
-              ]}
-              valor={p.vista.ajuste}
-              onelegir={(v) => (p.vista.ajuste = v)}
-              ancho={30}
-            />
-          </span>
-          <span class="seg">
-            <Segmentado
-              opciones={[
-                { valor: "continua", icono: Rows3, titulo: t("Página") },
-                { valor: "doble", icono: Columns2, titulo: t("Dos páginas") },
-              ]}
-              valor={p.vista.modo}
-              onelegir={(v) => (p.vista.modo = v)}
-              ancho={30}
-            />
-          </span>
-          <span class="sep"></span>
-          <button type="button" class="ico" class:activo={doc.buscar} title={t("Buscar (Ctrl F)")} onclick={() => (doc.buscar = !doc.buscar)}><Search size={16} strokeWidth={1.75} /></button>
-          <button type="button" class="ico" class:activo={ajustes.herramientas} title={t("Herramientas")} onclick={alternarHerramientas}><Pencil size={16} strokeWidth={1.75} /></button>
-          <button type="button" class="ico" title={t("Modo lectura (F11)")} onclick={() => leer(true)}><BookOpen size={16} strokeWidth={1.75} /></button>
-        </div>
-      {/if}
-
-      <div class="grupo derecha">
-        <button type="button" class="ico" class:activo={menu?.de === "mas"} title={t("Más")} onclick={abrirMas}><Ellipsis size={17} strokeWidth={1.75} /></button>
+      <div class="grupo">
+        <button type="button" class="ico" title={t("Ajustes")} onclick={() => (dialogo = "ajustes")}><Settings size={16} strokeWidth={1.75} /></button>
         <Segmentado
           opciones={[
             { valor: "light", icono: Sun, titulo: t("Tema claro") },
@@ -351,58 +324,77 @@
         <Controles />
       </div>
     </header>
-    {#if p && ajustes.herramientas && !doc.organizar}
-      <Herramientas {p} onfirma={() => (firma = true)} />
-    {/if}
+
+    <!-- Fila 2: menú, modos, buscador de acciones y lo del documento. -->
+    <div class="barra">
+      <button type="button" class="menu-b" class:activo={ajustes.panelIzq} onclick={alternarPanelIzq} title={t("Panel de herramientas (F4)")}>
+        <PanelLeft size={16} strokeWidth={1.75} />{t("Menú")}
+      </button>
+      <span class="modos">
+      <Segmentado
+        etiqueta={t("Modo")}
+        opciones={[
+          { valor: "todas", etiqueta: t("Todas") },
+          { valor: "leer", etiqueta: t("Leer") },
+          { valor: "editar", etiqueta: t("Editar") },
+          { valor: "convertir", etiqueta: t("Convertir") },
+          { valor: "firmar", etiqueta: t("Firmar") },
+        ]}
+        valor={modo}
+        onelegir={ponerModo}
+        alto={28}
+      />
+      </span>
+      <span class="hueco"></span>
+      <button type="button" class="buscador" onclick={() => (paleta = true)}>
+        <Search size={15} strokeWidth={1.9} /><span>{t("Buscar herramientas y acciones")}</span><kbd>Ctrl K</kbd>
+      </button>
+      {#if p}
+        <span class="grupo">
+          <button type="button" class="ico" title={t("Deshacer (Ctrl Z)")} disabled={!p.estado.deshacer} onclick={() => deshacer(p)}><Undo2 size={16} strokeWidth={1.75} /></button>
+          <button type="button" class="ico" title={t("Rehacer (Ctrl Y)")} disabled={!p.estado.rehacer} onclick={() => deshacer(p, true)}><Redo2 size={16} strokeWidth={1.75} /></button>
+          <span class="sep"></span>
+          <button type="button" class="ico" title={t("Propiedades")} onclick={() => (accion = "propiedades")}><Info size={16} strokeWidth={1.75} /></button>
+          <button type="button" class="ico" class:sucio={p.estado.sucio} title={t("Guardar (Ctrl S)")} onclick={() => guardar(p)} disabled={!p.estado.sucio}><Save size={16} strokeWidth={1.75} /></button>
+          <button type="button" class="ico" title={t("Imprimir (Ctrl P)")} onclick={imprimir}><Printer size={16} strokeWidth={1.75} /></button>
+        </span>
+      {/if}
+      <button type="button" class="ico" class:activo={menu?.de === "mas"} title={t("Más")} onclick={abrirMas}><Ellipsis size={17} strokeWidth={1.75} /></button>
+    </div>
   {/if}
 
   <main>
     {#if p}
-      {#if ajustes.lateral && !doc.leer && !doc.organizar}
-        <Lateral {p} />
+      {#if ajustes.panelIzq && !doc.leer}
+        <PanelHerramientas
+          titulo={MODOS[modo].titulo}
+          herramientas={MODOS[modo].lista}
+          activa={doc.organizar ? "organizar" : doc.herramienta}
+          oncerrar={alternarPanelIzq}
+        />
       {/if}
-      {#if doc.organizar}
-        {#key p.id}<Organizar {p} />{/key}
-      {:else}
-        {#key p.id}<Visor {p} bind:this={visor} onfirma={() => (firma = true)} onmenu={menuPagina} />{/key}
-        {#if comparar}<Comparar {p} ruta={comparar} oncerrar={() => (comparar = null)} />{/if}
-        {#if doc.buscar && !doc.leer}<Buscar {p} />{/if}
-      {/if}
-      {#if doc.leer}
-        <div class="salir-leer flotante">
-          <span class="num">{etiqueta} / {n}</span>
-          <button type="button" class="boton" onclick={() => leer(false)}>Esc</button>
-        </div>
+      <div class="centro">
+        {#if doc.organizar}
+          {#key p.id}<Organizar {p} />{/key}
+        {:else}
+          {#key p.id}<Visor {p} bind:this={visor} onfirma={() => (firma = true)} onmenu={menuPagina} />{/key}
+          {#if !doc.leer}<Herramientas {p} onfirma={() => (firma = true)} completa={modo !== "leer"} />{/if}
+          {#if comparar}<Comparar {p} ruta={comparar} oncerrar={() => (comparar = null)} />{/if}
+          {#if doc.buscar && !doc.leer}<Buscar {p} />{/if}
+        {/if}
+        {#if doc.leer}
+          <div class="salir-leer flotante">
+            <span class="num">{etiqueta} / {n}</span>
+            <button type="button" class="boton" onclick={() => leer(false)}>Esc</button>
+          </div>
+        {/if}
+      </div>
+      {#if !doc.leer}
+        {#if ajustes.panel}<Lateral {p} />{/if}
+        <Riel {p} />
       {/if}
     {:else}
-      <div class="vacio mesa" data-fondo={ajustes.fondo}>
-        <div class="centro">
-          <img class="logo-grande" src={logo} alt="" draggable="false" />
-          <p class="marca grande">tuna-read<i>.</i></p>
-          {#if doc.cargando}
-            <p class="pista"><LoaderCircle size={16} class="gira" /> {t("Abriendo…")}</p>
-          {:else}
-            <p class="pista">{t("Arrastra un PDF aquí o")}</p>
-            <button type="button" class="boton principal grande-b" onclick={pedirArchivo}>
-              <FolderOpen size={15} strokeWidth={2} />{t("Abrir PDF")}<kbd>Ctrl O</kbd>
-            </button>
-          {/if}
-          {#if doc.error}<p class="error">{doc.error}</p>{/if}
-          {#if ajustes.recientes.length}
-            <div class="recientes">
-              <div class="etiqueta">{t("Recientes")}</div>
-              {#each ajustes.recientes as r (r.ruta)}
-                <div class="reciente">
-                  <button type="button" class="op" onclick={() => abrir(r.ruta)} title={r.ruta}>
-                    <FileText size={15} strokeWidth={1.75} /><span class="txt">{r.nombre}</span><span class="pag num">{r.pagina + 1}</span>
-                  </button>
-                  <button type="button" class="ico quitar" title={t("Quitar de recientes")} onclick={() => quitarReciente(r.ruta)}><X size={13} strokeWidth={2} /></button>
-                </div>
-              {/each}
-            </div>
-          {/if}
-        </div>
-      </div>
+      <Inicio onherramienta={desdeInicio} />
     {/if}
     {#if arrastrando}<div class="soltar"><span>{t("Suelta para abrir")}</span></div>{/if}
     <Avisos />
@@ -420,57 +412,64 @@
 
 <style>
   .app { height: 100vh; display: flex; flex-direction: column; }
-  header {
-    height: 52px; flex: none; display: flex; align-items: center; gap: 8px; padding-left: 16px;
-    background: var(--win); border-bottom: 1px solid var(--line); position: relative; z-index: 5;
+
+  /* Fila 1: pestañas sobre el fondo de la barra lateral, como el título de PdfCraft. */
+  .pestanas-fila {
+    height: 44px; flex: none; display: flex; align-items: center; gap: 6px; padding-left: 8px;
+    background: var(--side); position: relative; z-index: 5;
   }
-  .logo { display: flex; align-items: center; gap: 8px; padding-right: 4px; font-size: 24px; }
-  .logo img { width: 26px; height: 26px; display: block; pointer-events: none; }
-  .logo-grande { width: 96px; height: 96px; display: block; margin: 0 auto 10px; filter: drop-shadow(0 8px 18px rgba(155, 11, 34, 0.25)); }
-  .grupo { display: flex; align-items: center; gap: 2px; }
-  .derecha { margin-left: auto; gap: 6px; }
-  .seg { margin-left: 4px; display: flex; }
-  .pestanas { flex: 1; min-width: 60px; height: 100%; display: flex; align-items: center; gap: 4px; overflow-x: auto; scrollbar-width: none; padding: 0 6px; }
+  .inicio-b {
+    width: 34px; height: 34px; flex: none; padding: 0; border: 0; border-radius: 10px; background: transparent;
+    display: grid; place-items: center; transition: background-color .15s;
+  }
+  .inicio-b img { width: 24px; height: 24px; display: block; pointer-events: none; }
+  .inicio-b:hover, .inicio-b.activa { background: var(--chip); }
+  .pestanas { flex: 1; min-width: 60px; height: 100%; display: flex; align-items: center; gap: 4px; overflow-x: auto; scrollbar-width: none; }
   .pestana {
-    display: flex; align-items: center; height: 30px; max-width: 220px; min-width: 0; border-radius: 999px; padding-right: 3px;
-    transition: background-color .15s; flex: 0 1 auto;
+    display: flex; align-items: center; height: 32px; max-width: 240px; min-width: 0; border-radius: 10px; padding-right: 3px;
+    transition: background-color .15s; flex: 0 1 auto; color: var(--ink2);
   }
   .pestana:hover { background: var(--hov); }
-  .pestana.activa { background: var(--chip); }
-  .pestana .nombre { min-width: 0; display: flex; align-items: center; gap: 7px; height: 100%; padding: 0 6px 0 12px; border: 0; background: none; color: var(--ink2); font-size: var(--fs-small); }
-  .pestana.activa .nombre { color: var(--ink); font-weight: 600; }
+  .pestana.activa { background: var(--win); color: var(--ink); box-shadow: var(--pastilla); }
+  .pestana .nombre { min-width: 0; display: flex; align-items: center; gap: 8px; height: 100%; padding: 0 6px 0 12px; border: 0; background: none; color: inherit; font-size: var(--fs-small); }
+  .pestana.activa .nombre { font-weight: 600; }
   .pestana .txt { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .punto { width: 6px; height: 6px; border-radius: 50%; background: var(--ink2); flex: none; }
   .x { width: 22px; height: 22px; flex: none; border: 0; border-radius: 999px; background: none; color: var(--ink3); display: grid; place-items: center; padding: 0; opacity: 0; transition: opacity .15s, background-color .15s; }
   .pestana:hover .x, .pestana.activa .x { opacity: 1; }
   .x:hover { background: var(--line2); color: var(--ink); }
-  .paginas { display: flex; align-items: center; gap: 4px; padding: 0 2px; font-size: var(--fs-small); color: var(--ink2); }
-  .paginas input {
-    height: 26px; min-width: 3ch; text-align: center; border: 1px solid var(--line2); border-radius: 8px;
-    background: var(--field); font-size: var(--fs-small); font-variant-numeric: tabular-nums; padding: 0 4px;
+  .abrir-b {
+    flex: none; height: 30px; display: inline-flex; align-items: center; gap: 6px; padding: 0 12px 0 9px; border: 0; border-radius: 10px;
+    background: transparent; color: var(--ink2); font: 600 var(--fs-small) var(--sans); transition: background-color .15s, color .15s;
   }
-  .paginas input:focus { border-color: var(--ink3); }
-  .de { white-space: nowrap; }
-  .zoom { height: 30px; min-width: 52px; border: 0; border-radius: 999px; background: transparent; color: var(--ink2); font-size: var(--fs-small); font-weight: 600; }
-  .zoom:hover { background: var(--hov); color: var(--ink); }
+  .abrir-b:hover { background: var(--hov); color: var(--ink); }
+  .grupo { display: flex; align-items: center; gap: 4px; }
+
+  /* Fila 2: barra del documento. */
+  .barra {
+    height: 48px; flex: none; display: flex; align-items: center; gap: 10px; padding: 0 10px 0 10px;
+    background: var(--win); border-bottom: 1px solid var(--line); position: relative; z-index: 4;
+  }
+  .menu-b {
+    height: 30px; display: inline-flex; align-items: center; gap: 8px; padding: 0 12px 0 10px; border: 0; border-radius: 999px;
+    background: transparent; color: var(--ink2); font: 600 var(--fs-small) var(--sans); transition: background-color .15s, color .15s;
+  }
+  .menu-b:hover { background: var(--hov); color: var(--ink); }
+  .menu-b.activo { background: var(--chip); color: var(--ink); }
+  .hueco { flex: 1; }
+  .modos { flex: none; display: flex; }
+  .buscador {
+    width: 290px; height: 32px; display: flex; align-items: center; gap: 9px; padding: 0 10px 0 12px; border: 0; border-radius: 999px;
+    background: var(--field); color: var(--ink3); box-shadow: 0 0 0 1px var(--line2); font: 500 var(--fs-small) var(--sans); text-align: left;
+    transition: box-shadow .15s;
+  }
+  .buscador:hover { box-shadow: 0 0 0 1px var(--ink3); }
+  .buscador span { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .buscador kbd { font: 500 var(--fs-meta) var(--mono); color: var(--ink3); }
+  .ico.sucio { color: var(--ink); background: var(--chip); }
 
   main { flex: 1; min-height: 0; display: flex; position: relative; }
-  .vacio { flex: 1; display: grid; place-items: center; overflow-y: auto; }
-  .centro { text-align: center; animation: tf-up .35s ease-out; width: 360px; padding: 24px 0; }
-  .grande { font-size: 64px; margin: 0 0 14px; }
-  .pista { color: var(--ink2); margin: 0 0 12px; display: flex; align-items: center; justify-content: center; gap: 8px; }
-  .grande-b { height: 36px; padding: 0 16px; font-size: var(--fs-body); }
-  .grande-b kbd { color: inherit; opacity: .55; }
-  .error { color: var(--red); margin-top: 14px; }
-  .recientes { margin-top: 34px; text-align: left; }
-  .recientes .etiqueta { padding: 0 10px 6px; }
-  .reciente { display: flex; align-items: center; border-radius: 7px; }
-  .reciente:hover { background: var(--hov); }
-  .reciente .op { background: none; color: var(--ink2); }
-  .reciente .op:hover { color: var(--ink); }
-  .pag { color: var(--ink3); font-size: var(--fs-meta); }
-  .quitar { height: 24px; min-width: 24px; padding: 0; opacity: 0; }
-  .reciente:hover .quitar { opacity: 1; }
+  .centro { flex: 1; min-width: 0; display: flex; position: relative; }
   .soltar {
     position: absolute; inset: 10px; border: 2px dashed var(--ink3); border-radius: 14px; display: grid; place-items: center;
     background: color-mix(in srgb, var(--win) 75%, transparent); pointer-events: none; animation: tf-fade .15s; z-index: 30;
@@ -481,4 +480,8 @@
   :global(.gira) { animation: girar 0.9s linear infinite; }
   @keyframes girar { to { rotate: 360deg; } }
 
+  @media (max-width: 1180px) {
+    .buscador { width: 40px; padding: 0; justify-content: center; }
+    .buscador span, .buscador kbd { display: none; }
+  }
 </style>

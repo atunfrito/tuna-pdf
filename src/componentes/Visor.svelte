@@ -14,6 +14,8 @@
 
   const HUECO = 14;
   const MARGEN = 28;
+  // A la izquierda queda sitio para la paleta flotante de herramientas.
+  const PALETA = 60;
   const PT = 96 / 72; // px de CSS por punto al 100 %
 
   let caja = $state();
@@ -40,7 +42,7 @@
   const anchoFila = (fila) => fila.reduce((s, i) => s + paginas[i].w, 0) * esc + (fila.length - 1) * HUECO;
   const altoFila = (fila) => Math.max(...fila.map((i) => paginas[i].h)) * esc;
   const maxAncho = $derived(Math.max(1, ...filas.map(anchoFila)));
-  const anchoTotal = $derived(Math.max(ancho, maxAncho + MARGEN * 2));
+  const anchoTotal = $derived(Math.max(ancho, maxAncho + MARGEN * 2 + PALETA));
 
   // Posición de cada página y de cada fila.
   const geo = $derived.by(() => {
@@ -51,7 +53,7 @@
     filas.forEach((fila, k) => {
       topsFila.push(y);
       const h = altoFila(fila);
-      let x = (anchoTotal - anchoFila(fila)) / 2;
+      let x = PALETA + (anchoTotal - PALETA - anchoFila(fila)) / 2;
       for (const i of fila) {
         const w = paginas[i].w * esc, hp = paginas[i].h * esc;
         pos[i] = { x, y: y + (h - hp) / 2, w, h: hp };
@@ -97,12 +99,12 @@
   $effect(() => {
     if (!paginas.length || !ancho) return;
     const anchoPt = Math.max(...filas.map((f) => f.reduce((s, i) => s + paginas[i].w, 0) + (f.length - 1) * HUECO / PT));
-    if (v.ajuste === "ancho") v.zoom = clampZ((ancho - MARGEN * 2 - 14) / (anchoPt * PT));
+    if (v.ajuste === "ancho") v.zoom = clampZ((ancho - MARGEN * 2 - PALETA - 14) / (anchoPt * PT));
     else if (v.ajuste === "pagina") {
       const f = filas[geo.filaDe?.[v.pagina] ?? 0] ?? filas[0];
       const w = f.reduce((s, i) => s + paginas[i].w, 0) + (f.length - 1) * HUECO / PT;
       const h = Math.max(...f.map((i) => paginas[i].h));
-      v.zoom = clampZ(Math.min((ancho - MARGEN * 2) / (w * PT), (alto - MARGEN * 2) / (h * PT)));
+      v.zoom = clampZ(Math.min((ancho - MARGEN * 2 - PALETA) / (w * PT), (alto - MARGEN * 2) / (h * PT)));
     }
   });
 

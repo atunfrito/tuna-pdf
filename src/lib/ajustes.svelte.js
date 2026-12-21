@@ -7,8 +7,9 @@ const inicio = window.__INICIO__ ?? {};
 export const ajustes = $state({
   tema: inicio.tema ?? "light",
   idioma: inicio.idioma ?? "es",
-  lateral: true,
-  panel: "miniaturas", // miniaturas | marcadores
+  panelIzq: true, // panel de herramientas (izquierda)
+  modo: "todas", // todas | leer | editar | convertir | firmar
+  panel: null, // panel de la derecha: comentarios | marcadores | miniaturas | archivo
   fondo: "puntos", // puntos | cuadricula | liso
   herramientas: true,
   color: "#f5c518",

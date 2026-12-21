@@ -1,51 +1,64 @@
 <script>
-  // Segunda barra: solo lo esencial para anotar. Cada herramienta recuerda su
-  // color (el resaltador amarillo, el boli rojo…) y el color que se elige es
-  // justo el que se pinta. Lo menos usado (tachado seguro, medir, organizar,
-  // imprimir) va en el menú «Más» y en Ctrl K.
+  // Paleta flotante y vertical encima del documento (como la de PdfCraft): las
+  // herramientas para anotar. A su lado salen el color y el grosor cuando la
+  // herramienta los usa, y arriba, la barra del tachado seguro o de medir.
   import {
-    MousePointer2, Highlighter, Underline, StickyNote, Type, PenLine, Square, Circle, MoveUpRight, Minus,
-    Eraser, Signature, Undo2, Redo2, Save, ChevronDown, Check, X,
+    MousePointer2, Hand, Highlighter, Underline, StickyNote, Type, PenLine, Square, Circle, MoveUpRight, Minus,
+    Eraser, Signature, Check, X, ChevronRight,
   } from "@lucide/svelte";
   import Segmentado from "./Segmentado.svelte";
   import Menu from "./Menu.svelte";
-  import { doc, deshacer, guardar, cambiar, avisar } from "../lib/pdf.svelte.js";
+  import { doc, cambiar, avisar } from "../lib/pdf.svelte.js";
   import { ajustes, guardar as guardarAjustes, colorDe } from "../lib/ajustes.svelte.js";
   import { t } from "../lib/i18n.svelte.js";
 
-  let { p, onfirma } = $props();
+  let { p, onfirma, completa = true } = $props();
 
   const FORMAS = { rect: Square, circulo: Circle, flecha: MoveUpRight, linea: Minus };
   const COLORES = ["#f5c518", "#c8102e", "#2f7a4c", "#1d4ed8", "#1b1a19"];
-  let menuFormas = $state(null); // posición del menú (fixed) o null
+  let menuFormas = $state(null);
 
-  const herramientas = $derived([
-    { id: "resaltar", icono: Highlighter, titulo: t("Resaltar (H)") },
-    { id: "subrayar", icono: Underline, titulo: t("Subrayar (U)") },
-    { id: "nota", icono: StickyNote, titulo: t("Nota (N)") },
-    { id: "texto", icono: Type, titulo: t("Texto (T)") },
-    { id: "dibujar", icono: PenLine, titulo: t("Dibujar (P)") },
+  const grupos = $derived([
+    [
+      { id: "seleccionar", icono: MousePointer2, titulo: t("Seleccionar texto (V)") },
+      { id: "mano", icono: Hand, titulo: t("Mano (Espacio)") },
+    ],
+    ...(completa
+      ? [
+          [
+            { id: "nota", icono: StickyNote, titulo: t("Nota (N)") },
+            { id: "resaltar", icono: Highlighter, titulo: t("Resaltar (H)") },
+            { id: "subrayar", icono: Underline, titulo: t("Subrayar (U)") },
+            { id: "texto", icono: Type, titulo: t("Texto (T)") },
+            { id: "dibujar", icono: PenLine, titulo: t("Dibujar (P)") },
+            { id: "forma", icono: FORMAS[ajustes.forma] ?? Square, titulo: t("Formas (R)"), menu: true },
+            { id: "goma", icono: Eraser, titulo: t("Goma (E)") },
+          ],
+          [{ id: "firmar", icono: Signature, titulo: t("Firmar (F)") }],
+        ]
+      : []),
   ]);
   const conColor = $derived(["resaltar", "subrayar", "tachar", "nota", "texto", "dibujar", "forma"].includes(doc.herramienta));
   const conGrosor = $derived(["dibujar", "forma"].includes(doc.herramienta));
 
-  function elegir(id) {
-    doc.herramienta = doc.herramienta === id && id !== "seleccionar" ? "seleccionar" : id;
+  function elegir(h, e) {
+    if (h.id === "firmar" && !ajustes.firma?.trazos?.length) return onfirma();
+    if (h.menu && doc.herramienta === h.id) {
+      const r = e.currentTarget.getBoundingClientRect();
+      menuFormas = { x: r.right + 8, y: r.top };
+      return;
+    }
+    doc.herramienta = doc.herramienta === h.id && h.id !== "seleccionar" ? "seleccionar" : h.id;
+  }
+  function abrirFormas(e) {
+    e.stopPropagation();
+    const r = e.currentTarget.parentElement.getBoundingClientRect();
+    menuFormas = menuFormas ? null : { x: r.right + 8, y: r.top };
   }
   function ponerColor(c) {
     ajustes.colores = { ...ajustes.colores, [doc.herramienta]: c };
     guardarAjustes();
   }
-  function abrirFormas(e) {
-    const r = e.currentTarget.getBoundingClientRect();
-    menuFormas = menuFormas ? null : { x: r.left - 34, y: r.bottom + 6 };
-  }
-  function elegirForma(k) {
-    ajustes.forma = k;
-    guardarAjustes();
-    doc.herramienta = "forma";
-  }
-  const FormaIcono = $derived(FORMAS[ajustes.forma] ?? Square);
 
   // Tachado seguro: se marcan zonas y se aplican todas de una vez.
   const pendientes = $derived(Object.values(p.tachones).reduce((n, l) => n + l.length, 0));
@@ -61,71 +74,62 @@
   }
 </script>
 
-<div class="barra">
-  <div class="grupo">
-    <button type="button" class="ico" class:activo={doc.herramienta === "seleccionar"} title={t("Seleccionar texto (V)")} onclick={() => elegir("seleccionar")}>
-      <MousePointer2 size={16} strokeWidth={1.75} />
-    </button>
-    <span class="sep"></span>
-    {#each herramientas as h}
-      <button type="button" class="ico" class:activo={doc.herramienta === h.id} title={h.titulo} onclick={() => elegir(h.id)}>
-        <h.icono size={16} strokeWidth={1.75} />
-      </button>
+<div class="paleta">
+  {#each grupos as g, k}
+    {#if k}<span class="raya"></span>{/if}
+    {#each g as h (h.id)}
+      <span class="hueco-h">
+        <button type="button" class="ico" class:activo={doc.herramienta === h.id} title={h.titulo} onclick={(e) => elegir(h, e)}>
+          <h.icono size={17} strokeWidth={1.75} />
+        </button>
+        {#if h.menu}
+          <button type="button" class="esquina" title={t("Elegir forma")} aria-label={t("Elegir forma")} onclick={abrirFormas}><ChevronRight size={9} strokeWidth={2.4} /></button>
+        {/if}
+      </span>
     {/each}
-    <span class="forma-par" class:activo={doc.herramienta === "forma"}>
-      <button type="button" class="ico forma" title={t("Formas (R)")} onclick={() => elegir("forma")}><FormaIcono size={16} strokeWidth={1.75} /></button>
-      <button type="button" class="ico mas" title={t("Elegir forma")} onclick={abrirFormas}><ChevronDown size={12} strokeWidth={2} /></button>
-    </span>
-    <button type="button" class="ico" class:activo={doc.herramienta === "goma"} title={t("Goma (E)")} onclick={() => elegir("goma")}><Eraser size={16} strokeWidth={1.75} /></button>
-    <button type="button" class="ico" class:activo={doc.herramienta === "firmar"} title={t("Firmar (F)")} onclick={() => (ajustes.firma?.trazos?.length ? elegir("firmar") : onfirma())}>
-      <Signature size={16} strokeWidth={1.75} />
-    </button>
+  {/each}
+</div>
 
-    {#if doc.herramienta === "tachar_seguro" || pendientes}
-      <span class="sep"></span>
-      <span class="aviso-t">{pendientes ? t("{n} zonas", { n: pendientes }) : t("Marca las zonas que quieres borrar")}</span>
-      {#if pendientes}
-        <button type="button" class="boton principal" onclick={aplicarTachado} disabled={tachando}><Check size={14} strokeWidth={2} />{t("Aplicar tachado")}</button>
-        <button type="button" class="ico" title={t("Cancelar")} onclick={() => (p.tachones = {})}><X size={15} strokeWidth={1.75} /></button>
-      {/if}
-    {:else if doc.herramienta === "medir"}
-      <span class="sep"></span>
-      <label class="escala" title={t("Escala del plano")}>1 :
-        <input class="campo num" type="number" min="1" step="1" value={ajustes.escala || 1} onchange={(e) => ((ajustes.escala = Math.max(1, Number(e.target.value) || 1)), guardarAjustes())} />
-      </label>
-      <span class="aviso-t">{t("Shift para medir un área")}</span>
-      {#if p.medidas.length}<button type="button" class="boton" onclick={() => (p.medidas = [])}>{t("Borrar medidas")}</button>{/if}
-    {:else if conColor}
-      <span class="sep"></span>
-      <div class="colores" role="radiogroup" aria-label={t("Color")}>
-        {#each COLORES as c}
-          {@const elegido = colorDe(doc.herramienta).toLowerCase() === c}
-          <button type="button" class="color" class:elegido style:background={c} aria-label={c} role="radio" aria-checked={elegido} onclick={() => ponerColor(c)}></button>
-        {/each}
-      </div>
-      {#if conGrosor}
-        <span class="grosor" title={t("Grosor")}>
-          <Segmentado
-            opciones={[1, 2, 4].map((g) => ({ valor: g, etiqueta: String(g) }))}
-            valor={ajustes.grosor}
-            onelegir={(g) => ((ajustes.grosor = g), guardarAjustes())}
-            ancho={26}
-            alto={22}
-            fuente="600 11px"
-          />
-        </span>
-      {/if}
+{#if conColor && completa}
+  <div class="opciones" role="toolbar" aria-label={t("Color")}>
+    {#each COLORES as c}
+      {@const elegido = colorDe(doc.herramienta).toLowerCase() === c}
+      <button type="button" class="color" class:elegido style:background={c} aria-label={c} aria-pressed={elegido} onclick={() => ponerColor(c)}></button>
+    {/each}
+    {#if conGrosor}
+      <span class="raya-v"></span>
+      <Segmentado
+        opciones={[1, 2, 4].map((g) => ({ valor: g, etiqueta: String(g) }))}
+        valor={ajustes.grosor}
+        onelegir={(g) => ((ajustes.grosor = g), guardarAjustes())}
+        ancho={26}
+        alto={22}
+        fuente="600 11px"
+        etiqueta={t("Grosor")}
+      />
     {/if}
   </div>
+{/if}
 
-  <div class="grupo derecha">
-    <button type="button" class="ico" title={t("Deshacer (Ctrl Z)")} disabled={!p.estado.deshacer} onclick={() => deshacer(p)}><Undo2 size={16} strokeWidth={1.75} /></button>
-    <button type="button" class="ico" title={t("Rehacer (Ctrl Y)")} disabled={!p.estado.rehacer} onclick={() => deshacer(p, true)}><Redo2 size={16} strokeWidth={1.75} /></button>
-    <button type="button" class="boton" class:principal={p.estado.sucio} title={t("Guardar (Ctrl S)")} onclick={() => guardar(p)} disabled={!p.estado.sucio}>
-      <Save size={14} strokeWidth={2} />{t("Guardar")}
-    </button>
+{#if doc.herramienta === "tachar_seguro" || pendientes}
+  <div class="contexto">
+    <span class="aviso-t">{pendientes ? t("{n} zonas", { n: pendientes }) : t("Marca las zonas que quieres borrar")}</span>
+    {#if pendientes}
+      <button type="button" class="boton principal" onclick={aplicarTachado} disabled={tachando}><Check size={14} strokeWidth={2} />{t("Aplicar tachado")}</button>
+    {/if}
+    <button type="button" class="cerrar" title={t("Cancelar")} onclick={() => ((p.tachones = {}), (doc.herramienta = "seleccionar"))}><X size={13} strokeWidth={2} /></button>
   </div>
-</div>
+{:else if doc.herramienta === "medir"}
+  <div class="contexto">
+    <span class="aviso-t">{t("Medir")}</span>
+    <label class="escala" title={t("Escala del plano")}>1 :
+      <input class="campo num" type="number" min="1" step="1" value={ajustes.escala || 1} onchange={(e) => ((ajustes.escala = Math.max(1, Number(e.target.value) || 1)), guardarAjustes())} />
+    </label>
+    <span class="aviso-t suave">{t("Shift para medir un área")}</span>
+    {#if p.medidas.length}<button type="button" class="boton" onclick={() => (p.medidas = [])}>{t("Borrar medidas")}</button>{/if}
+    <button type="button" class="cerrar" title={t("Cerrar")} onclick={() => (doc.herramienta = "seleccionar")}><X size={13} strokeWidth={2} /></button>
+  </div>
+{/if}
 
 {#if menuFormas}
   <Menu
@@ -133,28 +137,47 @@
     y={menuFormas.y}
     ancho={170}
     oncerrar={() => (menuFormas = null)}
-    opciones={[["rect", t("Rectángulo")], ["circulo", t("Círculo")], ["flecha", t("Flecha")], ["linea", t("Línea")]].map(([k, n]) => ({ texto: n, icono: FORMAS[k], marcada: ajustes.forma === k, accion: () => elegirForma(k) }))}
+    opciones={[["rect", t("Rectángulo")], ["circulo", t("Círculo")], ["flecha", t("Flecha")], ["linea", t("Línea")]].map(([k, n]) => ({
+      texto: n,
+      icono: FORMAS[k],
+      marcada: ajustes.forma === k,
+      accion: () => ((ajustes.forma = k), guardarAjustes(), (doc.herramienta = "forma")),
+    }))}
   />
 {/if}
 
 <style>
-  .barra {
-    height: 44px; flex: none; display: flex; align-items: center; gap: 8px; padding: 0 12px;
-    background: var(--win); border-bottom: 1px solid var(--line); min-width: 0;
+  /* Paleta: pastilla vertical flotante arriba a la izquierda del documento. */
+  .paleta {
+    position: absolute; top: 14px; left: 14px; z-index: 7; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 5px;
+    border-radius: 14px; background: var(--win); box-shadow: 0 12px 30px rgba(0, 0, 0, 0.16), 0 0 0 1px var(--line2); animation: tf-up .2s ease-out;
   }
-  .grupo { display: flex; align-items: center; gap: 2px; min-width: 0; }
-  .derecha { margin-left: auto; gap: 4px; }
-  .forma-par { display: flex; align-items: center; border-radius: 999px; transition: background-color .15s; }
-  .forma-par.activo { background: var(--chip); }
-  .forma-par.activo .ico { color: var(--ink); }
-  .forma { border-radius: 999px 0 0 999px; padding-right: 3px; }
-  .mas { min-width: 18px; padding: 0 4px 0 2px; border-radius: 0 999px 999px 0; }
-  .colores { display: flex; gap: 6px; padding: 0 4px; }
+  .paleta .ico { width: 34px; height: 34px; padding: 0; border-radius: 10px; }
+  .hueco-h { position: relative; display: flex; }
+  .esquina {
+    position: absolute; right: -1px; bottom: -1px; width: 14px; height: 14px; padding: 0; border: 0; border-radius: 4px;
+    background: transparent; color: var(--ink3); display: grid; place-items: center;
+  }
+  .esquina:hover { color: var(--ink); background: var(--chip); }
+  .raya { width: 22px; height: 1px; background: var(--line2); margin: 4px 0; }
+
+  /* Opciones de la herramienta: al lado de la paleta. */
+  .opciones {
+    position: absolute; top: 14px; left: 68px; z-index: 7; display: flex; align-items: center; gap: 7px; padding: 7px 10px;
+    border-radius: 999px; background: var(--win); box-shadow: 0 12px 30px rgba(0, 0, 0, 0.16), 0 0 0 1px var(--line2); animation: tf-up .15s ease-out;
+  }
   .color { width: 18px; height: 18px; padding: 0; border-radius: 50%; border: 0; box-shadow: inset 0 0 0 1px var(--line2); transition: transform .15s; }
   .color:hover { transform: scale(1.12); }
   .color.elegido { box-shadow: 0 0 0 2px var(--win), 0 0 0 3.5px var(--ink); }
-  .grosor { margin-left: 6px; display: flex; }
-  .aviso-t { font-size: var(--fs-small); color: var(--ink2); white-space: nowrap; padding: 0 6px; }
+  .raya-v { width: 1px; height: 18px; background: var(--line2); margin: 0 2px; }
+
+  /* Barra de contexto: arriba y centrada, como la de páginas seleccionadas de PdfCraft. */
+  .contexto {
+    position: absolute; top: 14px; left: 50%; translate: -50% 0; z-index: 7; display: flex; align-items: center; gap: 10px; padding: 6px 6px 6px 16px;
+    border-radius: 999px; background: var(--win); box-shadow: 0 12px 30px rgba(0, 0, 0, 0.16), 0 0 0 1px var(--line2); white-space: nowrap; animation: tf-up .15s ease-out;
+  }
+  .aviso-t { font: 600 var(--fs-small) var(--sans); color: var(--ink); }
+  .aviso-t.suave { font-weight: 500; color: var(--ink2); }
   .escala { display: flex; align-items: center; gap: 6px; font-size: var(--fs-small); color: var(--ink2); }
-  .escala input { width: 72px; height: 26px; }
+  .escala input { width: 70px; height: 26px; }
 </style>

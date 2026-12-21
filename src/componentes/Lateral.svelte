@@ -1,8 +1,7 @@
 <script>
-  // Barra lateral: miniaturas, marcadores, comentarios y archivo (capas y
-  // adjuntos), con el selector segmentado arriba.
-  import { Images, BookMarked, MessageSquare, Paperclip, BookmarkPlus } from "@lucide/svelte";
-  import Segmentado from "./Segmentado.svelte";
+  // Panel de la derecha (se abre desde el riel): comentarios, marcadores,
+  // páginas o capas y adjuntos. Con su título y su botón de cerrar.
+  import { X, BookmarkPlus } from "@lucide/svelte";
   import Miniaturas from "./Miniaturas.svelte";
   import Marcador from "./Marcador.svelte";
   import PanelComentarios from "./PanelComentarios.svelte";
@@ -12,6 +11,9 @@
   import { t } from "../lib/i18n.svelte.js";
 
   let { p } = $props();
+
+  const TITULOS = { comentarios: "Comentarios", marcadores: "Marcadores", miniaturas: "Páginas", archivo: "Capas y adjuntos" };
+  const cerrar = () => ((ajustes.panel = null), guardar());
 
   // Marcadores: se edita una copia y se manda entera.
   const copia = () => JSON.parse(JSON.stringify(p.marcadores));
@@ -36,33 +38,22 @@
   function anadir() {
     const a = copia();
     const pg = p.vista.pagina;
-    // Se coloca en orden de página entre los de primer nivel.
     const k = a.findIndex((m) => m.p != null && m.p > pg);
     a.splice(k < 0 ? a.length : k, 0, { t: `${t("Página")} ${p.paginas[pg].label}`, p: pg, h: [] });
     enviar(a);
   }
 </script>
 
-<aside>
+<aside class="panel">
   <div class="cab">
-    <Segmentado
-      opciones={[
-        { valor: "miniaturas", icono: Images, titulo: t("Miniaturas") },
-        { valor: "marcadores", icono: BookMarked, titulo: t("Marcadores") },
-        { valor: "comentarios", icono: MessageSquare, titulo: t("Comentarios") },
-        { valor: "archivo", icono: Paperclip, titulo: t("Capas y adjuntos") },
-      ]}
-      valor={ajustes.panel}
-      onelegir={(v) => ((ajustes.panel = v), guardar())}
-      ancho={38}
-    />
+    <h2>{t(TITULOS[ajustes.panel])}</h2>
+    {#if ajustes.panel === "marcadores"}
+      <button type="button" class="ico mas" title={t("Añadir marcador en esta página")} onclick={anadir}><BookmarkPlus size={15} strokeWidth={1.9} /></button>
+    {/if}
+    <button type="button" class="cerrar" title={t("Cerrar")} aria-label={t("Cerrar")} onclick={cerrar}><X size={13} strokeWidth={2} /></button>
   </div>
   {#if ajustes.panel === "marcadores"}
     <div class="arbol">
-      <div class="etiqueta tit">
-        {t("Marcadores")}
-        <button type="button" class="ico mas" title={t("Añadir marcador en esta página")} onclick={anadir}><BookmarkPlus size={14} strokeWidth={1.9} /></button>
-      </div>
       {#each p.marcadores as m, k}
         <Marcador {m} {p} ruta={[k]} onrenombrar={renombrar} onborrar={borrar} />
       {:else}
@@ -79,10 +70,10 @@
 </aside>
 
 <style>
-  aside { width: 196px; flex: none; display: flex; flex-direction: column; background: var(--side); border-right: 1px solid var(--line); min-height: 0; }
-  .cab { padding: 10px 12px 6px; display: flex; justify-content: center; }
-  .arbol { flex: 1; overflow-y: auto; padding: 6px 8px 14px; }
-  .tit { padding: 6px 8px; display: flex; align-items: center; justify-content: space-between; }
-  .mas { height: 22px; min-width: 22px; padding: 0; }
-  .vacio { color: var(--ink3); font-size: var(--fs-small); padding: 0 8px; }
+  .panel { width: 280px; flex: none; display: flex; flex-direction: column; background: var(--side); border-left: 1px solid var(--line); min-height: 0; }
+  .cab { display: flex; align-items: center; gap: 4px; padding: 14px 12px 8px 18px; }
+  h2 { margin: 0 auto 0 0; font-size: var(--fs-lead); font-weight: 700; letter-spacing: -0.01em; }
+  .mas { height: 28px; min-width: 28px; padding: 0; }
+  .arbol { flex: 1; overflow-y: auto; padding: 0 8px 14px; }
+  .vacio { color: var(--ink3); font-size: var(--fs-small); padding: 0 10px; }
 </style>

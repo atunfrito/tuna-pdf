@@ -13,7 +13,7 @@
 
 <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
 <div class="velo" onclick={cancelar} onkeydown={(e) => e.key === "Escape" && cancelar()}>
-  <!-- svelte-ignore a11y_click_events_have_key_events -->
+  <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_noninteractive_element_interactions -->
   <form class="modal caja" aria-label="clave" onclick={(e) => e.stopPropagation()} onsubmit={(e) => (e.preventDefault(), abrir(doc.pideClave.ruta, clave))}>
     <div class="cab">
       <h2>{t("Este PDF tiene contraseña")}</h2>
