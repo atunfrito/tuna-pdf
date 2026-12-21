@@ -71,8 +71,9 @@
   img { position: absolute; inset: 0; width: 100%; height: 100%; display: block; pointer-events: none; }
   img.trozo { inset: auto; }
   .hit, .sel, .enlace { position: absolute; }
-  .hit { background: rgba(255, 200, 0, 0.38); mix-blend-mode: multiply; border-radius: 2px; pointer-events: none; }
-  .hit.actual { background: rgba(255, 140, 0, 0.6); outline: 2px solid rgba(255, 120, 0, 0.9); }
-  .sel { background: rgba(40, 110, 255, 0.28); mix-blend-mode: multiply; pointer-events: none; }
+  .hit { background: rgba(245, 197, 24, 0.42); mix-blend-mode: multiply; border-radius: 2px; pointer-events: none; }
+  .hit.actual { background: rgba(245, 197, 24, 0.75); outline: 2px solid #1b1a19; outline-offset: 1px; }
+  /* La selección con el acento, como el ::selection de tuna-fonts. */
+  .sel { background: rgba(200, 16, 46, 0.24); mix-blend-mode: multiply; pointer-events: none; }
   .enlace { cursor: pointer; }
 </style>

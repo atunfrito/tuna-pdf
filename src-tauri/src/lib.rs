@@ -142,14 +142,23 @@ fn info_archivo(ruta: String) -> Option<(u64, String)> {
 /// Enseña el archivo en el Explorador.
 #[tauri::command]
 fn mostrar_en_carpeta(ruta: String) {
-    let _ = std::process::Command::new("explorer").arg(format!("/select,{ruta}")).spawn();
+    // Solo rutas que existen de verdad y sin comillas (explorer las trataría como argumentos).
+    let r = Path::new(&ruta);
+    if ruta.contains('"') || !r.is_absolute() || !r.exists() {
+        return;
+    }
+    let arg = if r.is_dir() { ruta } else { format!("/select,{ruta}") };
+    let _ = std::process::Command::new("explorer").arg(arg).spawn();
 }
 
 /// Abre un enlace web en el navegador (solo http, https y mailto).
 #[tauri::command]
 fn abrir_url(url: String) -> R<()> {
-    let l = url.to_lowercase();
-    if !(l.starts_with("http://") || l.starts_with("https://") || l.starts_with("mailto:")) {
+    let l = url.trim().to_lowercase();
+    let valida = (l.starts_with("http://") || l.starts_with("https://") || l.starts_with("mailto:"))
+        && url.len() <= 2048
+        && !url.chars().any(|c| c.is_control() || c == '"' || c == ' ');
+    if !valida {
         return Err("Enlace no permitido".into());
     }
     std::process::Command::new("rundll32").args(["url.dll,FileProtocolHandler", &url]).spawn().map(|_| ()).map_err(|e| e.to_string())

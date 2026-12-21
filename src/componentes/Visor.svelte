@@ -4,7 +4,7 @@
   // que un PDF de 3000 páginas cuesta lo mismo que uno de 3. Aquí también vive
   // todo lo que se hace con el ratón: seleccionar, anotar, dibujar, enlaces.
   import Pagina from "./Pagina.svelte";
-  import { doc, ponerZoom, ZOOM_MIN, ZOOM_MAX, textoDe, enlacesDe, anotar, borrarAnotacion, avisar, invocar, recordarPagina, cambiar } from "../lib/pdf.svelte.js";
+  import { doc, ponerZoom, ZOOM_MIN, ZOOM_MAX, textoDe, enlacesDe, anotar, borrarAnotacion, avisar, invocar, recordarPagina, cambiar, urlPagina } from "../lib/pdf.svelte.js";
   import Campos from "./Campos.svelte";
   import { ajustes, colorDe } from "../lib/ajustes.svelte.js";
   import { caracterEn, rectsDe, palabra, linea, textoEntre, hayTexto } from "../lib/seleccion.js";
@@ -446,7 +446,7 @@
     if (a.tipo === "enlace") {
       if (Math.hypot(e.clientX - a.x, e.clientY - a.y) > 4) return;
       if (a.l.p != null) v.irA = { pagina: a.l.p };
-      else if (a.l.url) invocar("abrir_url", { url: a.l.url }).catch((e) => avisar(String(e), "err"));
+      else if (a.l.url) abrirEnlace(a.l.url);
       return;
     }
     if (a.tipo === "texto") {
@@ -539,6 +539,13 @@
     const trazos = f.trazos.map((l) => l.map(([x, y]) => [x0 + x * ancho, y0 + y * ancho]));
     await anotar(p, h.i, { k: "trazos", trazos, color: "#1b1a19", grosor: 1.4, caja: cajaDe(trazos, 2) });
     doc.herramienta = "seleccionar";
+  }
+
+  // Un enlace de un PDF puede llevar a cualquier sitio: se enseña antes de abrirlo.
+  async function abrirEnlace(url) {
+    const { ask } = await import("@tauri-apps/plugin-dialog");
+    const si = await ask(`${t("Este PDF quiere abrir:")}\n\n${url}`, { title: "tuna-read", kind: "warning", okLabel: t("Abrir"), cancelLabel: t("Cancelar") });
+    if (si) invocar("abrir_url", { url }).catch((e) => avisar(String(e), "err"));
   }
 
   async function cerrarEditor(guardar) {
@@ -640,14 +647,25 @@
       {#if herr === "seleccionar"}
         {#each anots[i]?.l ?? [] as a (a.i)}
           {@const mv = movido && movido.pg === i && movido.i === a.i ? movido : null}
+          {@const caja = `width:${(a.r[2] - a.r[0]) * esc}px; height:${(a.r[3] - a.r[1]) * esc}px`}
+          {#if mv}
+            <!-- Hueco donde estaba y una copia «levantada» que sigue al ratón: la copia es
+                 el trozo de la página donde está la anotación, recortado de su imagen. -->
+            <span class="hueco-anot" style="left:{q.x + a.r[0] * esc}px; top:{q.y + a.r[1] * esc}px; {caja}"></span>
+            <span
+              class="fantasma"
+              style="left:{q.x + (a.r[0] + mv.dx) * esc}px; top:{q.y + (a.r[1] + mv.dy) * esc}px; {caja};
+                background-image:url({urlPagina(p, i, escalaImg || esc * dpr)}); background-size:{q.w}px {q.h}px;
+                background-position:{-a.r[0] * esc}px {-a.r[1] * esc}px"
+            ></span>
+          {/if}
           <span
             class="anot"
             class:moviendo={mv}
-            style="left:{q.x + (a.r[0] + (mv?.dx ?? 0)) * esc}px; top:{q.y + (a.r[1] + (mv?.dy ?? 0)) * esc}px; width:{(a.r[2] - a.r[0]) * esc}px; height:{(a.r[3] - a.r[1]) * esc}px"
+            style="left:{q.x + (a.r[0] + (mv?.dx ?? 0)) * esc}px; top:{q.y + (a.r[1] + (mv?.dy ?? 0)) * esc}px; {caja}"
             onpointerdown={(e) => empezarMover(e, i, a)}
-            title={a.texto || ""}
             role="presentation"
-          ></span>
+          >{#if !mv}<span class="pista-mover">{t("Arrastra para mover")}</span>{/if}</span>
         {/each}
       {/if}
       {#each p.tachones[i] ?? [] as r}
@@ -701,8 +719,23 @@
   .editor textarea:focus { border-color: var(--ink3); }
   .pie { display: flex; align-items: center; gap: 6px; justify-content: flex-end; }
   .pie { justify-content: flex-end; }
-  .anot { position: absolute; z-index: 2; cursor: move; border-radius: 3px; transition: box-shadow .15s; }
-  .anot:hover, .anot.moviendo { box-shadow: 0 0 0 1.5px var(--ink2); }
+  /* Anotaciones que se pueden mover (firma, notas, dibujos, formas, textos). */
+  .anot { position: absolute; z-index: 3; cursor: grab; border-radius: 4px; outline: 1.5px dashed transparent; outline-offset: 3px; transition: outline-color .15s; }
+  .anot:hover { outline-color: rgba(27, 26, 25, 0.55); }
+  .anot.moviendo { cursor: grabbing; outline-color: transparent; }
+  .pista-mover {
+    position: absolute; left: 50%; bottom: calc(100% + 8px); translate: -50% 4px; padding: 3px 9px; border-radius: 999px; white-space: nowrap;
+    background: #1b1a19; color: #f7f6f3; font: 600 var(--fs-meta) var(--sans); box-shadow: var(--pastilla);
+    opacity: 0; pointer-events: none; transition: opacity .15s, translate .15s;
+  }
+  .anot:hover .pista-mover { opacity: 1; translate: -50% 0; }
+  .hueco-anot { position: absolute; z-index: 2; border-radius: 4px; outline: 1.5px dashed rgba(27, 26, 25, 0.45); outline-offset: 3px; background: rgba(27, 26, 25, 0.05); pointer-events: none; }
+  .fantasma {
+    position: absolute; z-index: 4; pointer-events: none; border-radius: 4px; background-repeat: no-repeat; background-color: #fff;
+    outline: 2px solid #1b1a19; outline-offset: 3px; scale: 1.03; box-shadow: 0 14px 30px rgba(0, 0, 0, 0.28);
+    animation: levantar .14s ease-out;
+  }
+  @keyframes levantar { from { scale: 1; box-shadow: 0 0 0 rgba(0, 0, 0, 0); } }
   .tachon { position: absolute; z-index: 2; background: #000; pointer-events: none; opacity: .85; }
   .medida { fill: rgba(27, 26, 25, 0.06); stroke: #1b1a19; stroke-width: 1.5; stroke-dasharray: 5 4; vector-effect: non-scaling-stroke; }
   .cota {

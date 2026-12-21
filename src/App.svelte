@@ -226,7 +226,9 @@
   const herramientaTecla = { v: "seleccionar", h: "resaltar", u: "subrayar", s: "tachar", n: "nota", t: "texto", p: "dibujar", r: "forma", e: "goma", f: "firmar", x: "tachar_seguro", m: "medir" };
 
   function teclas(e) {
-    const enCampo = e.target.closest("input, textarea");
+    // Con algo encima (diálogo, menú, paleta…) cada cosa gestiona sus teclas.
+    if (dialogo || accion || firma || paleta || imprimiendo || presentando || menu || comparar) return;
+    const enCampo = e.target.closest("input, textarea, select");
     const k = e.key.toLowerCase();
     if (e.ctrlKey && k === "k") return e.preventDefault(), (paleta = !paleta);
     if (e.ctrlKey && k === "o") return e.preventDefault(), pedirArchivo();

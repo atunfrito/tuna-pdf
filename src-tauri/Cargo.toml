@@ -37,5 +37,7 @@ debug = false
 codegen-units = 1
 lto = "thin"
 opt-level = 3
-panic = "abort"
+# unwind (no abort): un fallo dentro de una librería se convierte en un error
+# (motor.rs, Motor::con) en vez de cerrar la app.
+panic = "unwind"
 strip = true

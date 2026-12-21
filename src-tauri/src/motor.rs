@@ -188,18 +188,24 @@ impl Motor {
             marcadores: marcadores(pdf.bookmarks().root(), 0),
             titulo: pdf.metadata().get(PdfDocumentMetadataTagType::Title).map(|t| t.value().trim().to_string()).filter(|t| !t.is_empty()),
         };
-        self.docs.lock().unwrap().insert(id, Doc { proteger: if clave.is_some() { Proteger::Mantener } else { Proteger::Nada }, pdf, clave, deshacer: vec![], rehacer: vec![], sucio: false });
+        self.docs.lock().unwrap_or_else(|e| e.into_inner()).insert(id, Doc { proteger: if clave.is_some() { Proteger::Mantener } else { Proteger::Nada }, pdf, clave, deshacer: vec![], rehacer: vec![], sucio: false });
         Ok(abierto)
     }
 
     pub fn cerrar(&self, id: u32) {
-        self.docs.lock().unwrap().remove(&id);
+        self.docs.lock().unwrap_or_else(|e| e.into_inner()).remove(&id);
     }
 
+    /// Todo lo que toca un documento pasa por aquí. Si algo falla por dentro (un
+    /// PDF mal hecho que hace saltar una librería), se devuelve como error en vez
+    /// de cerrar la app, y el candado no se queda envenenado.
     fn con<T>(&self, id: u32, f: impl FnOnce(&mut Doc) -> Result<T, String>) -> Result<T, String> {
-        let mut docs = self.docs.lock().unwrap();
+        let mut docs = self.docs.lock().unwrap_or_else(|e| e.into_inner());
         let doc = docs.get_mut(&id).ok_or("El documento ya no está abierto.")?;
-        f(doc)
+        std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| f(doc))).unwrap_or_else(|e| {
+            let m = e.downcast_ref::<String>().cloned().or_else(|| e.downcast_ref::<&str>().map(|s| s.to_string())).unwrap_or_default();
+            Err(format!("El PDF tiene algo que no se ha podido procesar. {m}").trim().to_string())
+        })
     }
 
     /// Cambia el documento guardando antes una copia para poder deshacer.
@@ -238,13 +244,19 @@ impl Motor {
     pub fn pintar(&self, id: u32, p: i32, escala: f32, trozo: Option<[i32; 4]>) -> Result<Vec<u8>, String> {
         self.con(id, |d| {
             let pagina = d.pdf.pages().get(p).map_err(err)?;
-            let ancho = (pagina.width().value * escala).round().max(1.0) as i32;
+            // Tope de tamaño: nada de pedir imágenes que se coman la memoria.
+            const MAX_LADO: f32 = 12000.0;
+            const MAX_PIXELES: f32 = 60_000_000.0;
+            let (pw, ph) = (pagina.width().value.max(1.0), pagina.height().value.max(1.0));
+            let escala = escala.min(MAX_LADO / pw.max(ph)).min((MAX_PIXELES / (pw * ph)).sqrt());
+            let ancho = (pw * escala).round().max(1.0) as i32;
             // BGRA tal cual (sin darle la vuelta a RGBA): es justo lo que lleva un BMP.
             let cfg = PdfRenderConfig::new().set_target_width(ancho).render_form_data(true).render_annotations(true).set_reverse_byte_order(false);
             let bmp = match trozo {
                 None => pagina.render_with_config(&cfg).map_err(err)?,
                 Some([x, y, w, h]) => {
-                    let mut b = PdfBitmap::empty(w.max(1), h.max(1), PdfBitmapFormat::BGRA).map_err(err)?;
+                    let (w, h) = (w.clamp(1, 4096), h.clamp(1, 4096));
+                    let mut b = PdfBitmap::empty(w, h, PdfBitmapFormat::BGRA).map_err(err)?;
                     let cfg = cfg.clear_before_rendering(true).set_clear_color(PdfColor::WHITE).set_origin(-x, -y);
                     pagina.render_into_bitmap_with_config(&mut b, &cfg).map_err(err)?;
                     b
@@ -489,7 +501,10 @@ impl Motor {
             // Se escribe a un temporal y luego se cambia: si algo falla, el original sigue intacto.
             let tmp = format!("{ruta}.tuna-tmp");
             let bytes = d.bytes_para_guardar()?;
-            std::fs::write(&tmp, bytes).map_err(err)?;
+            std::fs::write(&tmp, bytes).map_err(|e| {
+                let _ = std::fs::remove_file(&tmp);
+                err(e)
+            })?;
             std::fs::rename(&tmp, ruta).map_err(|e| {
                 let _ = std::fs::remove_file(&tmp);
                 err(e)

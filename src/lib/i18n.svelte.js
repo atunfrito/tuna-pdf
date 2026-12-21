@@ -132,6 +132,8 @@ const en = {
   "Más": "More",
   Herramientas: "Tools",
   seleccionadas: "selected",
+  "Arrastra para mover": "Drag to move",
+  "Este PDF quiere abrir:": "This PDF wants to open:",
   "Haz clic donde quieras poner tu firma": "Click where you want your signature",
   "Buscar en el PDF": "Find in PDF",
   "Abrir archivo": "Open file",
