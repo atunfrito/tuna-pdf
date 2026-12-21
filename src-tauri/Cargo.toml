@@ -27,7 +27,7 @@ lopdf = "0.47"
 image = { version = "0.25", default-features = false, features = ["png", "jpeg"] }
 getrandom = "0.3"
 # OCR de Windows (Windows.Media.Ocr) y firma con los certificados del sistema.
-windows = { version = "0.62", features = ["Media_Ocr", "Graphics_Imaging", "Storage_Streams", "Globalization", "Foundation", "Foundation_Collections", "Security_Cryptography", "Win32_Security_Cryptography", "Win32_Security_Cryptography_UI", "Win32_Foundation", "Win32_UI_WindowsAndMessaging", "Win32_System_WinRT", "Win32_Graphics_Gdi", "Win32_Graphics_Printing", "Win32_Storage_Xps"] }
+windows = { version = "0.62", features = ["Media_Ocr", "Graphics_Imaging", "Storage_Streams", "Globalization", "Foundation", "Foundation_Collections", "Security_Cryptography", "Win32_Security_Cryptography", "Win32_Security_Cryptography_UI", "Win32_Foundation", "Win32_UI_WindowsAndMessaging", "Win32_System_WinRT", "Win32_Graphics_Gdi", "Win32_Graphics_Printing", "Win32_Storage_Xps", "Win32_UI_Shell"] }
 
 [profile.dev.package."*"]
 opt-level = 2

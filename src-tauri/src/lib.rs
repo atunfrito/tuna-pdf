@@ -5,6 +5,7 @@
 //! devuelve un BMP (la página entera o un trozo, para zoom grande). `rev` solo
 //! sirve para que el navegador no use una imagen vieja tras editar.
 
+mod asociar;
 mod comandos;
 mod extras;
 mod imprimir;
@@ -164,6 +165,26 @@ fn abrir_url(url: String) -> R<()> {
     std::process::Command::new("rundll32").args(["url.dll,FileProtocolHandler", &url]).spawn().map(|_| ()).map_err(|e| e.to_string())
 }
 
+#[derive(Serialize)]
+struct Predeterminada {
+    nuestra: bool,
+    actual: String,
+}
+
+/// ¿tuna-pdf abre ya los PDF? Y si no, cuál.
+#[tauri::command]
+fn predeterminada() -> Predeterminada {
+    let (nuestra, actual) = asociar::quien_abre();
+    Predeterminada { nuestra, actual }
+}
+
+/// Lleva a Configuración, a la página de tuna-pdf en Aplicaciones predeterminadas.
+#[tauri::command]
+fn hacer_predeterminada() {
+    asociar::registrar();
+    asociar::abrir_configuracion();
+}
+
 /// Los PDF con los que se ha abierto la app (doble clic o «Abrir con»).
 #[tauri::command]
 fn archivos_iniciales() -> Vec<String> {
@@ -234,7 +255,7 @@ pub fn run() {
         })
         .invoke_handler(tauri::generate_handler![
             abrir, cerrar, texto, buscar, enlaces, anotar, borrar_anotacion, paginas_op, deshacer, estado_doc, guardar, extraer, unir,
-            propiedades, info_archivo, mostrar_en_carpeta, abrir_url, archivos_iniciales,
+            propiedades, info_archivo, mostrar_en_carpeta, abrir_url, archivos_iniciales, predeterminada, hacer_predeterminada,
             comandos::poner_metadatos, comandos::poner_marcadores, comandos::poner_etiquetas, comandos::capas, comandos::poner_capas,
             comandos::proteger, comandos::protegido, comandos::comprimir, comandos::campos, comandos::poner_campo, comandos::borrar_formulario,
             comandos::comentarios, comandos::editar_comentario, comandos::borrar_anotacion_i, comandos::mover_anotacion, comandos::ocr,
@@ -242,6 +263,8 @@ pub fn run() {
             comandos::guardar_adjunto, comandos::anadir_adjunto, comandos::borrar_adjunto, comandos::firmas, comandos::firmar_digital, comandos::impresoras, comandos::imprimir
         ])
         .setup(move |app| {
+            // Registrarse como app de PDF (HKCU, sin admin), en segundo plano.
+            std::thread::spawn(asociar::registrar);
             let datos = app.path().app_data_dir().unwrap_or_default();
             // La app se llamaba tuna-read: sus ajustes (firma, recientes, tema…) pasan a la carpeta nueva.
             if !datos.join("ajustes.json").exists() {

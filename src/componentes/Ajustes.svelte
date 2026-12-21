@@ -16,6 +16,11 @@
   ]);
   const poner = (k, v) => ((ajustes[k] = v), guardar());
 
+  // App predeterminada para PDF: se vuelve a mirar al volver a la ventana (desde Configuración).
+  let pred = $state(null);
+  const mirar = () => invocar("predeterminada").then((r) => (pred = r)).catch(() => {});
+  mirar();
+
   const filas = $derived([
     { eti: t("Tema"), pista: t("Claro u oscuro; la página siempre es blanca."), opciones: [{ valor: "light", icono: Sun, titulo: t("Claro") }, { valor: "dark", icono: Moon, titulo: t("Oscuro") }], valor: ajustes.tema, elegir: ponerTema, ancho: 40 },
     { eti: t("Idioma"), opciones: [{ valor: "es", etiqueta: "Español" }, { valor: "en", etiqueta: "English" }], valor: ajustes.idioma, elegir: ponerIdioma },
@@ -59,7 +64,7 @@
   ]);
 </script>
 
-<svelte:window onkeydown={(e) => e.key === "Escape" && oncerrar()} />
+<svelte:window onkeydown={(e) => e.key === "Escape" && oncerrar()} onfocus={mirar} />
 
 <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
 <div class="velo" onclick={oncerrar}>
@@ -91,6 +96,15 @@
               <Segmentado etiqueta={f.eti} opciones={f.opciones} valor={f.valor} onelegir={f.elegir} ancho={f.ancho} />
             </div>
           {/each}
+          <div class="opcion">
+            <span class="txt">
+              <span class="eti">{t("App para abrir PDF")}</span>
+              <span class="pista">
+                {#if pred?.nuestra}{t("tuna-pdf ya abre tus PDF.")}{:else if pred?.actual}{t("Ahora los abre {app}.", { app: pred.actual })}{:else}{t("Windows no tiene ninguna elegida.")}{/if}
+              </span>
+            </span>
+            {#if !pred?.nuestra}<button type="button" class="boton" onclick={() => invocar("hacer_predeterminada")}>{t("Hacer predeterminada")}</button>{/if}
+          </div>
           <div class="opcion">
             <span class="txt">
               <span class="eti">{t("Firma guardada")}</span>
