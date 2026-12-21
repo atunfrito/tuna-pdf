@@ -680,11 +680,10 @@
           placeholder={editor.tipo === "nota" ? t("Escribe la nota…") : t("Escribe aquí…")}
           onkeydown={(e) => {
             if (e.key === "Escape") cerrarEditor(false);
-            if (e.key === "Enter" && e.ctrlKey) cerrarEditor(true);
+            if (e.key === "Enter" && !e.shiftKey) (e.preventDefault(), cerrarEditor(true));
           }}
         ></textarea>
         <div class="pie">
-          <kbd>Ctrl Enter</kbd>
           <button type="button" class="boton" onclick={() => cerrarEditor(false)}>{t("Cancelar")}</button>
           <button type="button" class="boton principal" onclick={() => cerrarEditor(true)}>{t("Guardar")}</button>
         </div>
@@ -694,14 +693,14 @@
 </div>
 
 <style>
-  .visor { position: relative; flex: 1; min-width: 0; overflow: auto; outline: none; }
+  .visor { position: relative; flex: 1; min-width: 0; overflow: auto; outline: none; animation: tf-fade .25s ease-out; }
   .lienzo { position: relative; touch-action: none; }
   .trazo { position: absolute; pointer-events: none; overflow: visible; }
   .editor { position: absolute; z-index: 4; padding: 8px; width: 260px; display: flex; flex-direction: column; gap: 8px; }
   .editor textarea { resize: vertical; border: 1px solid var(--line2); border-radius: 8px; background: var(--field); padding: 8px; font: 400 var(--fs-body)/1.4 var(--sans); outline: none; }
   .editor textarea:focus { border-color: var(--ink3); }
   .pie { display: flex; align-items: center; gap: 6px; justify-content: flex-end; }
-  .pie kbd { margin-right: auto; }
+  .pie { justify-content: flex-end; }
   .anot { position: absolute; z-index: 2; cursor: move; border-radius: 3px; transition: box-shadow .15s; }
   .anot:hover, .anot.moviendo { box-shadow: 0 0 0 1.5px var(--ink2); }
   .tachon { position: absolute; z-index: 2; background: #000; pointer-events: none; opacity: .85; }

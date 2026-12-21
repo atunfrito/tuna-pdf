@@ -37,6 +37,11 @@
     doc, activa, abrir, pedirArchivo, cerrar, irA, zoomPaso, ponerZoom, guardar, deshacer, unirPdfs, avisar, buscar as buscarDoc, cambiar,
   } from "./lib/pdf.svelte.js";
   import { t } from "./lib/i18n.svelte.js";
+  import { slide } from "svelte/transition";
+  import { cubicOut } from "svelte/easing";
+  // Paneles laterales: se deslizan al abrir y cerrar (nada si se pide menos movimiento).
+  const quieto = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const desliza = (nodo) => slide(nodo, { axis: "x", duration: quieto ? 0 : 220, easing: cubicOut });
   import logo from "./assets/logo.svg";
 
   let arrastrando = $state(false);
@@ -366,12 +371,14 @@
   <main>
     {#if p}
       {#if ajustes.panelIzq && !doc.leer}
+        <div class="envoltura" transition:desliza>
         <PanelHerramientas
           titulo={MODOS[modo].titulo}
           herramientas={MODOS[modo].lista}
           activa={doc.organizar ? "organizar" : doc.herramienta}
           oncerrar={alternarPanelIzq}
         />
+        </div>
       {/if}
       <div class="centro">
         {#if doc.organizar}
@@ -390,7 +397,7 @@
         {/if}
       </div>
       {#if !doc.leer}
-        {#if ajustes.panel}<Lateral {p} />{/if}
+        {#if ajustes.panel}<div class="envoltura" transition:desliza><Lateral {p} /></div>{/if}
         <Riel {p} />
       {/if}
     {:else}
@@ -469,6 +476,7 @@
   .ico.sucio { color: var(--ink); background: var(--chip); }
 
   main { flex: 1; min-height: 0; display: flex; position: relative; }
+  .envoltura { flex: none; display: flex; min-height: 0; overflow: hidden; }
   .centro { flex: 1; min-width: 0; display: flex; position: relative; }
   .soltar {
     position: absolute; inset: 10px; border: 2px dashed var(--ink3); border-radius: 14px; display: grid; place-items: center;

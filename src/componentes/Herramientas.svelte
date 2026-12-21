@@ -153,6 +153,8 @@
     border-radius: 14px; background: var(--win); box-shadow: 0 12px 30px rgba(0, 0, 0, 0.16), 0 0 0 1px var(--line2); animation: tf-up .2s ease-out;
   }
   .paleta .ico { width: 34px; height: 34px; padding: 0; border-radius: 10px; }
+  .paleta .ico.activo :global(svg) { animation: tr-salta .28s cubic-bezier(.3, 1.6, .5, 1); }
+  @keyframes tr-salta { 0% { scale: .7; } 100% { scale: 1; } }
   .hueco-h { position: relative; display: flex; }
   .esquina {
     position: absolute; right: -1px; bottom: -1px; width: 14px; height: 14px; padding: 0; border: 0; border-radius: 4px;

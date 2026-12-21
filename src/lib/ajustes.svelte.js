@@ -46,16 +46,30 @@ export function guardar() {
   espera = setTimeout(() => store.set("ajustes", $state.snapshot(ajustes)).then(() => store.save()), 300);
 }
 
+// Dónde se ha pulsado por última vez: de ahí sale el círculo del cambio de tema.
+let ultimoPunto = { x: typeof innerWidth === "number" ? innerWidth - 120 : 0, y: 22 };
+if (typeof window !== "undefined") addEventListener("pointerdown", (e) => (ultimoPunto = { x: e.clientX, y: e.clientY }), true);
+
 export async function ponerTema(tema) {
   if (tema === ajustes.tema) return;
   ajustes.tema = tema;
   guardar();
   const html = document.documentElement;
   const poner = () => (html.dataset.theme = tema);
-  // Fundido de toda la ventana, como en tuna-fonts.
+  // El tema nuevo se abre en círculo desde donde se ha pulsado (View Transitions).
   if (document.startViewTransition && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
     html.classList.add("cambiando-tema");
-    await document.startViewTransition(poner).finished.catch(() => {});
+    const tr = document.startViewTransition(poner);
+    try {
+      await tr.ready;
+      const { x, y } = ultimoPunto;
+      const r = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y));
+      html.animate(
+        { clipPath: [`circle(0px at ${x}px ${y}px)`, `circle(${r}px at ${x}px ${y}px)`] },
+        { duration: 520, easing: "cubic-bezier(0.4, 0, 0.2, 1)", pseudoElement: "::view-transition-new(root)" },
+      );
+      await tr.finished;
+    } catch {}
     html.classList.remove("cambiando-tema");
   } else poner();
   if (enTauri) {

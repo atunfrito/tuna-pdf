@@ -52,6 +52,8 @@
     {/if}
     <button type="button" class="cerrar" title={t("Cerrar")} aria-label={t("Cerrar")} onclick={cerrar}><X size={13} strokeWidth={2} /></button>
   </div>
+  {#key ajustes.panel}
+  <div class="cuerpo">
   {#if ajustes.panel === "marcadores"}
     <div class="arbol">
       {#each p.marcadores as m, k}
@@ -67,6 +69,8 @@
   {:else}
     <Miniaturas {p} />
   {/if}
+  </div>
+  {/key}
 </aside>
 
 <style>
@@ -74,6 +78,8 @@
   .cab { display: flex; align-items: center; gap: 4px; padding: 14px 12px 8px 18px; }
   h2 { margin: 0 auto 0 0; font-size: var(--fs-lead); font-weight: 700; letter-spacing: -0.01em; }
   .mas { height: 28px; min-width: 28px; padding: 0; }
+  .cuerpo { flex: 1; min-height: 0; display: flex; flex-direction: column; animation: tr-entra-d .22s ease-out; }
+  @keyframes tr-entra-d { from { opacity: 0; translate: 6px 0; } to { opacity: 1; translate: 0 0; } }
   .arbol { flex: 1; overflow-y: auto; padding: 0 8px 14px; }
   .vacio { color: var(--ink3); font-size: var(--fs-small); padding: 0 10px; }
 </style>
