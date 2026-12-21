@@ -7,7 +7,16 @@
 
   let { oncerrar } = $props();
   const W = 460, H = 180;
-  let trazos = $state([]);
+  // Si ya hay una firma guardada, se enseña (encajada en el recuadro) para usarla
+  // tal cual o borrarla y dibujar otra.
+  function cargada() {
+    const f = ajustes.firma;
+    if (!f?.trazos?.length) return [];
+    const ancho = Math.min(W - 80, (H - 50) / Math.max(0.05, f.proporcion));
+    const x0 = (W - ancho) / 2, y0 = (H - ancho * f.proporcion) / 2 - 10;
+    return f.trazos.map((l) => l.map(([x, y]) => [x0 + x * ancho, y0 + y * ancho]));
+  }
+  let trazos = $state(cargada());
   let actual = null;
   let svg;
 

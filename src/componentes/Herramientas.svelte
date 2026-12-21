@@ -119,6 +119,15 @@
     {/if}
     <button type="button" class="cerrar" title={t("Cancelar")} onclick={() => ((p.tachones = {}), (doc.herramienta = "seleccionar"))}><X size={13} strokeWidth={2} /></button>
   </div>
+{:else if doc.herramienta === "firmar" && ajustes.firma?.trazos?.length}
+  <div class="contexto">
+    <svg class="mini-firma" viewBox="-0.05 -0.05 1.1 {ajustes.firma.proporcion + 0.1}" aria-hidden="true">
+      {#each ajustes.firma.trazos as l}<polyline points={l.map((q) => q.join(",")).join(" ")} />{/each}
+    </svg>
+    <span class="aviso-t suave">{t("Haz clic donde quieras poner tu firma")}</span>
+    <button type="button" class="boton" onclick={onfirma}>{t("Cambiar firma")}</button>
+    <button type="button" class="cerrar" title={t("Cerrar")} onclick={() => (doc.herramienta = "seleccionar")}><X size={13} strokeWidth={2} /></button>
+  </div>
 {:else if doc.herramienta === "medir"}
   <div class="contexto">
     <span class="aviso-t">{t("Medir")}</span>
@@ -180,6 +189,8 @@
   }
   .aviso-t { font: 600 var(--fs-small) var(--sans); color: var(--ink); }
   .aviso-t.suave { font-weight: 500; color: var(--ink2); }
+  .mini-firma { width: 70px; height: 26px; }
+  .mini-firma polyline { fill: none; stroke: var(--ink); stroke-width: 0.03; stroke-linecap: round; stroke-linejoin: round; }
   .escala { display: flex; align-items: center; gap: 6px; font-size: var(--fs-small); color: var(--ink2); }
   .escala input { width: 70px; height: 26px; }
 </style>

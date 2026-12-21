@@ -132,6 +132,7 @@ const en = {
   "Más": "More",
   Herramientas: "Tools",
   seleccionadas: "selected",
+  "Haz clic donde quieras poner tu firma": "Click where you want your signature",
   "Buscar en el PDF": "Find in PDF",
   "Abrir archivo": "Open file",
   "Añadir comentarios": "Add comments",
