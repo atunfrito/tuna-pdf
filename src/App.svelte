@@ -312,7 +312,6 @@
             <button type="button" class="x" title={t("Cerrar pestaña (Ctrl W)")} onclick={() => cerrar(i)}><X size={12} strokeWidth={2} /></button>
           </div>
         {/each}
-        <button type="button" class="abrir-b" title={t("Abrir PDF (Ctrl O)")} onclick={pedirArchivo}><Plus size={15} strokeWidth={2} />{t("Abrir")}</button>
       </div>
       <div class="grupo">
         <button type="button" class="ico" title={t("Ajustes")} onclick={() => (dialogo = "ajustes")}><Settings size={16} strokeWidth={1.75} /></button>
@@ -445,11 +444,6 @@
   .x { width: 22px; height: 22px; flex: none; border: 0; border-radius: 999px; background: none; color: var(--ink3); display: grid; place-items: center; padding: 0; opacity: 0; transition: opacity .15s, background-color .15s; }
   .pestana:hover .x, .pestana.activa .x { opacity: 1; }
   .x:hover { background: var(--line2); color: var(--ink); }
-  .abrir-b {
-    flex: none; height: 30px; display: inline-flex; align-items: center; gap: 6px; padding: 0 12px 0 9px; border: 0; border-radius: 10px;
-    background: transparent; color: var(--ink2); font: 600 var(--fs-small) var(--sans); transition: background-color .15s, color .15s;
-  }
-  .abrir-b:hover { background: var(--hov); color: var(--ink); }
   .grupo { display: flex; align-items: center; gap: 4px; }
 
   /* Fila 2: barra del documento. */
