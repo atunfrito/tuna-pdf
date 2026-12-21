@@ -72,7 +72,7 @@
   img.trozo { inset: auto; }
   .hit, .sel, .enlace { position: absolute; }
   .hit { background: rgba(245, 197, 24, 0.42); mix-blend-mode: multiply; border-radius: 2px; pointer-events: none; }
-  .hit.actual { background: rgba(245, 197, 24, 0.75); outline: 2px solid #1b1a19; outline-offset: 1px; }
+  .hit.actual { background: rgba(245, 197, 24, 0.85); box-shadow: 0 0 0 1.5px #b7791f; }
   /* La selección con el acento, como el ::selection de tuna-fonts. */
   .sel { background: rgba(200, 16, 46, 0.24); mix-blend-mode: multiply; pointer-events: none; }
   .enlace { cursor: pointer; }

@@ -688,7 +688,7 @@
 
     {#if editor}
       {@const q = g(editor.p)}
-      <div class="editor flotante" class:nota={editor.tipo === "nota"} style="left:{q.x + editor.x * esc}px; top:{q.y + editor.y * esc}px" onpointerdown={(e) => e.stopPropagation()} role="presentation">
+      <div class="editor flotante" class:nota={editor.tipo === "nota"} style="left:{Math.min(q.x + editor.x * esc, anchoTotal - 272)}px; top:{q.y + editor.y * esc}px" onpointerdown={(e) => e.stopPropagation()} role="presentation">
         <!-- svelte-ignore a11y_autofocus -->
         <textarea
           bind:this={campoEditor}
@@ -712,7 +712,8 @@
 
 <style>
   .visor { position: relative; flex: 1; min-width: 0; overflow: auto; outline: none; animation: tf-fade .25s ease-out; }
-  .lienzo { position: relative; touch-action: none; }
+  /* Nada se sale por los lados (etiquetas, editor): así no aparece una barra horizontal. */
+  .lienzo { position: relative; touch-action: none; overflow-x: clip; }
   .trazo { position: absolute; pointer-events: none; overflow: visible; }
   .editor { position: absolute; z-index: 4; padding: 8px; width: 260px; display: flex; flex-direction: column; gap: 8px; }
   .editor textarea { resize: vertical; border: 1px solid var(--line2); border-radius: 8px; background: var(--field); padding: 8px; font: 400 var(--fs-body)/1.4 var(--sans); outline: none; }

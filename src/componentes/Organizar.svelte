@@ -135,11 +135,11 @@
     <button type="button" title={t("Girar a la derecha")} onclick={() => girar(90)} disabled={!lista.length}><RotateCw size={15} strokeWidth={1.9} /></button>
     <button type="button" title={t("Eliminar (Supr)")} onclick={borrar} disabled={!lista.length || lista.length >= n}><Trash2 size={15} strokeWidth={1.9} /></button>
     <span class="sep"></span>
-    <button type="button" onclick={blanca}><FilePlus2 size={15} strokeWidth={1.9} />{t("Página en blanco")}</button>
-    <button type="button" onclick={insertar}><FileInput size={15} strokeWidth={1.9} />{t("Insertar PDF")}</button>
-    <button type="button" onclick={extraer} disabled={!lista.length}><FileOutput size={15} strokeWidth={1.9} />{t("Extraer a un PDF nuevo")}</button>
+    <button type="button" onclick={blanca} title={t("Página en blanco")}><FilePlus2 size={15} strokeWidth={1.9} /><span class="txt">{t("Página en blanco")}</span></button>
+    <button type="button" onclick={insertar} title={t("Insertar PDF")}><FileInput size={15} strokeWidth={1.9} /><span class="txt">{t("Insertar PDF")}</span></button>
+    <button type="button" onclick={extraer} disabled={!lista.length} title={t("Extraer a un PDF nuevo")}><FileOutput size={15} strokeWidth={1.9} /><span class="txt">{t("Extraer a un PDF nuevo")}</span></button>
     <span class="pop">
-      <button type="button" onclick={() => (numerar = !numerar)} disabled={!lista.length}><ListOrdered size={15} strokeWidth={1.9} />{t("Numeración")}</button>
+      <button type="button" onclick={() => (numerar = !numerar)} disabled={!lista.length} title={t("Numeración")}><ListOrdered size={15} strokeWidth={1.9} /><span class="txt">{t("Numeración")}</span></button>
       {#if numerar}
         <div class="menu flotante">
           <span class="tit">{t("Desde la página {n}", { n: (lista[0] ?? 0) + 1 })}</span>
@@ -162,7 +162,9 @@
 </div>
 
 <style>
-  .organizar { flex: 1; min-width: 0; position: relative; overflow-y: auto; }
+  .organizar { flex: 1; min-width: 0; position: relative; overflow-y: auto; overflow-x: hidden; container-type: inline-size; }
+  /* Si no cabe la barra, los botones se quedan solo con su icono (el texto sale al pasar el ratón). */
+  @container (max-width: 1060px) { .barra .txt { display: none; } .barra button { padding: 0 9px; } }
   .rejilla { display: flex; flex-wrap: wrap; gap: 26px 22px; padding: 28px 32px 110px; align-items: flex-end; }
   .carta { display: flex; flex-direction: column; align-items: center; gap: 7px; position: relative; border-radius: 6px; outline: none; }
   .img { display: block; background: #fff; border-radius: 3px; overflow: hidden; box-shadow: var(--hoja); transition: box-shadow .15s, transform .15s; }

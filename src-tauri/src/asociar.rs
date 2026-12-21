@@ -28,6 +28,13 @@ pub fn registrar() {
         let (app, _) = clase.create_subkey("Application")?;
         app.set_value("ApplicationName", &APP)?;
         app.set_value("ApplicationIcon", &format!("\"{exe}\",0"))?;
+        // El registro clásico de «Abrir con»: la app por su .exe, con nombre y tipos que abre.
+        let (apl, _) = hkcu.create_subkey(r"Software\Classes\Applications\tuna-pdf.exe")?;
+        apl.set_value("FriendlyAppName", &APP)?;
+        apl.create_subkey("SupportedTypes")?.0.set_value(".pdf", &"")?;
+        apl.create_subkey("DefaultIcon")?.0.set_value("", &format!("\"{exe}\",0"))?;
+        apl.create_subkey(r"shell\open\command")?.0.set_value("", &format!("\"{exe}\" \"%1\""))?;
+        hkcu.create_subkey(r"Software\Classes\.pdf\OpenWithList\tuna-pdf.exe")?;
         // Que salga en «Abrir con» de los .pdf.
         hkcu.create_subkey(r"Software\Classes\.pdf\OpenWithProgids")?.0.set_value(PROGID, &"")?;
         // Capacidades: así sale en Configuración › Aplicaciones predeterminadas.

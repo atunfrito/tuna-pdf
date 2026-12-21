@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Guía de campo del atún</title>
+<style>
+  @page { size: A4; margin: 0; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: Georgia, "Times New Roman", serif; color: #1b1a19; }
+  .pag { width: 210mm; height: 297mm; padding: 22mm 22mm 18mm; position: relative; page-break-after: always; overflow: hidden; }
+  .pie { position: absolute; left: 22mm; right: 22mm; bottom: 12mm; display: flex; justify-content: space-between; font: 9pt "Segoe UI", sans-serif; color: #8a837c; border-top: 1px solid #e5e0d8; padding-top: 3mm; }
+  h1 { font-size: 34pt; line-height: 1.05; margin: 0 0 6mm; letter-spacing: -0.5pt; }
+  h2 { font-size: 19pt; margin: 0 0 4mm; color: #9b0b22; }
+  h3 { font: 600 12pt "Segoe UI", sans-serif; margin: 7mm 0 2mm; }
+  p { font-size: 11.5pt; line-height: 1.55; margin: 0 0 3.5mm; text-align: justify; hyphens: auto; }
+  .entrada { font-size: 13.5pt; line-height: 1.5; color: #4a443e; }
+  .portada { background: linear-gradient(160deg, #1d2a44 0%, #0f1626 60%, #2a0d14 100%); color: #f7f6f3; display: flex; flex-direction: column; justify-content: flex-end; }
+  .portada h1 { font-size: 52pt; color: #fff; }
+  .portada .sub { font: 600 10pt "Segoe UI", sans-serif; letter-spacing: 3pt; text-transform: uppercase; color: #f5c518; margin-bottom: 8mm; }
+  .portada p { color: #d8d2c8; font-size: 14pt; text-align: left; max-width: 140mm; }
+  .portada .pez { position: absolute; top: 40mm; right: -10mm; width: 180mm; opacity: 0.95; }
+  table { width: 100%; border-collapse: collapse; font: 10.5pt "Segoe UI", sans-serif; margin: 4mm 0 6mm; }
+  th { text-align: left; background: #f3efe8; padding: 2.5mm 3mm; font-weight: 600; }
+  td { padding: 2.5mm 3mm; border-bottom: 1px solid #ece7df; }
+  .nota { border-left: 3pt solid #c8102e; background: #fbf4f4; padding: 4mm 5mm; margin: 5mm 0; font-size: 11pt; }
+  .dos { columns: 2; column-gap: 9mm; }
+  .dos p { break-inside: avoid; }
+  figure { margin: 6mm 0; text-align: center; }
+  figcaption { font: italic 9.5pt Georgia, serif; color: #8a837c; margin-top: 2mm; }
+  .campo { border: 1px solid #cfc8bd; border-radius: 2mm; height: 10mm; margin: 2mm 0 5mm; }
+  .fila { display: flex; gap: 8mm; } .fila > div { flex: 1; }
+  .eti { font: 600 9.5pt "Segoe UI", sans-serif; color: #6b645d; }
+</style>
+</head>
+<body>
+
+<section class="pag portada">
+  <svg class="pez" viewBox="0 0 400 200" aria-hidden="true">
+    <defs><linearGradient id="g" x1="0" x2="1"><stop offset="0" stop-color="#5d7fb8"/><stop offset="1" stop-color="#22355a"/></linearGradient></defs>
+    <path d="M300 100 L388 48 Q372 100 388 152 Z" fill="#22355a"/>
+    <path d="M20 100 C 50 40 150 20 230 40 C 270 52 300 80 305 100 C 300 120 270 148 230 160 C 150 180 50 160 20 100 Z" fill="url(#g)"/>
+    <path d="M150 38 L190 8 L200 36 Z M150 162 L185 190 L195 164 Z" fill="#f5c518"/>
+    <path d="M60 100 C 120 112 200 112 290 100" stroke="#a9c0e8" stroke-width="3" fill="none" opacity=".6"/>
+    <circle cx="62" cy="88" r="8" fill="#fff"/><circle cx="64" cy="88" r="4" fill="#0f1626"/>
+    <g fill="#f5c518"><path d="M240 150 l8 8 l8 -8 z"/><path d="M262 144 l7 7 l7 -7 z"/><path d="M282 134 l6 6 l6 -6 z"/></g>
+  </svg>
+  <div class="sub">Edición de muestra · tuna-pdf</div>
+  <h1>Guía de campo<br>del atún</h1>
+  <p>Todo lo que siempre quisiste saber sobre el pez más rápido del Mediterráneo, contado en seis páginas.</p>
+</section>
+
+<section class="pag">
+  <h2>1. Un velocista del océano</h2>
+  <p class="entrada">El atún rojo puede pasar de pasear a más de setenta kilómetros por hora en pocos segundos. Su cuerpo es un huso perfecto: no le sobra ni le falta nada para cortar el agua.</p>
+  <p>A diferencia de la mayoría de los peces, el atún mantiene sus músculos más calientes que el agua que lo rodea. Esa pequeña calefacción interna le permite nadar en mares fríos sin perder fuerza y bajar a cientos de metros en busca de comida.</p>
+  <p>Sus aletas se recogen en ranuras del cuerpo cuando acelera, como el tren de aterrizaje de un avión. Las pequeñas aletillas amarillas de la cola, llamadas pínulas, ordenan el agua que pasa y reducen los remolinos.</p>
+  <h3>Datos rápidos</h3>
+  <table>
+    <tr><th>Rasgo</th><th>Atún rojo</th><th>Atún blanco</th></tr>
+    <tr><td>Longitud habitual</td><td>2 a 3 metros</td><td>1 metro</td></tr>
+    <tr><td>Peso</td><td>hasta 600 kg</td><td>hasta 40 kg</td></tr>
+    <tr><td>Velocidad punta</td><td>70 km/h</td><td>50 km/h</td></tr>
+    <tr><td>Vive hasta</td><td>40 años</td><td>15 años</td></tr>
+  </table>
+  <div class="nota"><b>¿Sabías que…?</b> Un atún nunca deja de nadar: necesita que el agua le entre por la boca para respirar. Incluso cuando descansa, sigue avanzando despacio.</div>
+  <p>Cada primavera, los atunes cruzan el estrecho de Gibraltar para reproducirse en aguas más templadas. Ese viaje, repetido durante miles de años, ha marcado la cultura de muchos pueblos de la costa.</p>
+  <div class="pie"><span>Guía de campo del atún</span><span>2</span></div>
+</section>
+
+<section class="pag">
+  <h2>2. Cómo leer un banco</h2>
+  <div class="dos">
+    <p>Los atunes viajan en bancos ordenados por tamaño. Los más grandes suelen ir delante y por debajo; los jóvenes, arriba y en grupos más apretados. Observar la superficie da muchas pistas: el agua «hierve» cuando el banco sube a comer.</p>
+    <p>Las aves marinas son las mejores aliadas del observador. Cuando una nube de gaviotas se lanza al agua una y otra vez, casi seguro hay peces pequeños empujados hacia arriba por los atunes.</p>
+    <p>Con prismáticos y paciencia se distinguen las aletas dorsales cortando la superficie, siempre en grupos y en la misma dirección. Un banco tranquilo forma una línea; uno que caza, un círculo.</p>
+    <p>Los pescadores tradicionales leían también el color del agua, la temperatura y el viento. Muchas de esas señales siguen funcionando hoy, aunque ahora se complementen con sondas y satélites.</p>
+    <p>La mejor hora para verlos es el amanecer, cuando el mar está en calma y la luz es baja. A mediodía el reflejo del sol lo hace todo mucho más difícil.</p>
+    <p>Apunta siempre qué ves, dónde y a qué hora. Con unas pocas salidas tendrás tu propio mapa de la zona, más fiable que cualquier rumor de puerto.</p>
+  </div>
+  <figure>
+    <svg viewBox="0 0 500 160" width="150mm" aria-hidden="true">
+      <rect width="500" height="160" rx="10" fill="#eaf1fa"/>
+      <path d="M0 50 Q125 35 250 50 T500 50" stroke="#9fbbe0" stroke-width="2" fill="none"/>
+      <g fill="#3b5486">
+        <path d="M60 90 l30 -10 l30 10 l-30 10z"/><path d="M130 105 l26 -9 l26 9 l-26 9z"/><path d="M90 120 l22 -8 l22 8 l-22 8z"/>
+        <path d="M250 80 l34 -11 l34 11 l-34 11z"/><path d="M320 98 l30 -10 l30 10 l-30 10z"/><path d="M280 118 l26 -9 l26 9 l-26 9z"/>
+        <path d="M400 92 l28 -9 l28 9 l-28 9z"/>
+      </g>
+      <g fill="#c8102e"><circle cx="200" cy="30" r="5"/><circle cx="215" cy="22" r="4"/><circle cx="230" cy="32" r="4"/></g>
+    </svg>
+    <figcaption>Figura 1. Un banco cazando: los peces pequeños suben y las aves (en rojo) lo delatan.</figcaption>
+  </figure>
+  <div class="pie"><span>Guía de campo del atún</span><span>3</span></div>
+</section>
+
+<section class="pag">
+  <h2>3. En la cocina</h2>
+  <p class="entrada">Del atún se aprovecha casi todo. Cada parte tiene su textura y su manera de cocinarse.</p>
+  <h3>Las partes</h3>
+  <table>
+    <tr><th>Corte</th><th>Cómo es</th><th>Mejor para</th></tr>
+    <tr><td>Lomo</td><td>Magro y firme</td><td>Plancha, tataki</td></tr>
+    <tr><td>Ventresca</td><td>Jugosa, con grasa</td><td>Conserva, a la brasa</td></tr>
+    <tr><td>Morrillo</td><td>Sabroso, muy tierno</td><td>Guisos, encebollado</td></tr>
+    <tr><td>Tarantelo</td><td>Fino, entre lomo y ventresca</td><td>Crudo o apenas marcado</td></tr>
+  </table>
+  <h3>Atún encebollado (para cuatro)</h3>
+  <p>Corta medio kilo de atún en tacos y sálalo un poco. En una cazuela, pocha despacio tres cebollas grandes en juliana con buen aceite de oliva, hasta que estén doradas y casi dulces; tarda media hora larga y no hay atajos.</p>
+  <p>Añade una hoja de laurel, un chorro de vino blanco y deja que se evapore. Mete el atún, tapa y apaga el fuego: con el calor de la cebolla basta para que quede jugoso por dentro. Espera cinco minutos y a la mesa.</p>
+  <div class="nota"><b>Truco:</b> el atún se seca si se pasa de cocción. Mejor quedarse corto que largo: siempre se puede devolver al fuego un minuto.</div>
+  <div class="pie"><span>Guía de campo del atún</span><span>4</span></div>
+</section>
+
+<section class="pag">
+  <h2>4. Cuaderno de observación</h2>
+  <p>Rellena una ficha por salida. Con el tiempo verás patrones: qué días, qué vientos y qué horas son los buenos.</p>
+  <div class="fila"><div><div class="eti">Fecha</div><div class="campo"></div></div><div><div class="eti">Hora</div><div class="campo"></div></div></div>
+  <div class="eti">Lugar</div><div class="campo"></div>
+  <div class="fila"><div><div class="eti">Viento</div><div class="campo"></div></div><div><div class="eti">Estado del mar</div><div class="campo"></div></div></div>
+  <div class="eti">Qué has visto</div><div class="campo" style="height:40mm"></div>
+  <div class="eti">Notas</div><div class="campo" style="height:30mm"></div>
+  <div class="eti">Firma del observador</div><div class="campo" style="height:18mm; width:70mm"></div>
+  <div class="pie"><span>Guía de campo del atún</span><span>5</span></div>
+</section>
+
+<section class="pag">
+  <h2>5. Para seguir leyendo</h2>
+  <p>El atún ha inspirado libros de historia, de cocina y de ciencia. Si esta guía te ha abierto el apetito, busca en tu biblioteca obras sobre las almadrabas del sur, la biología de los grandes pelágicos y la cocina tradicional de la costa.</p>
+  <p>Y si encuentras algún error en esta guía, márcalo: subraya, deja una nota o tacha lo que sobre. Para eso están los PDF que se pueden anotar.</p>
+  <div class="nota"><b>Esta guía es una muestra</b> hecha para enseñar tuna-pdf: lectura, búsqueda, anotaciones, formularios, firma y organización de páginas. Los datos son orientativos.</div>
+  <div class="pie"><span>Guía de campo del atún</span><span>6</span></div>
+</section>
+
+</body>
+</html>
