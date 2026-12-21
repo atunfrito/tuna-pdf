@@ -333,6 +333,8 @@
 
     <!-- Fila 2: menú, modos, buscador de acciones y lo del documento. -->
     <div class="barra">
+      <!-- «Menú» y los modos solo tienen sentido con un PDF abierto (cambian el panel de herramientas). -->
+      {#if p}
       <button type="button" class="menu-b" class:activo={ajustes.panelIzq} onclick={alternarPanelIzq} title={t("Panel de herramientas (F4)")}>
         <PanelLeft size={16} strokeWidth={1.75} />{t("Menú")}
       </button>
@@ -351,6 +353,7 @@
         alto={28}
       />
       </span>
+      {/if}
       <span class="hueco"></span>
       <button type="button" class="buscador" onclick={() => (paleta = true)}>
         <Search size={15} strokeWidth={1.9} /><span>{t("Buscar herramientas y acciones")}</span><kbd>Ctrl K</kbd>
