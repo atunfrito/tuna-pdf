@@ -55,6 +55,7 @@
     },
     "resources": {
       "pdfium/bin/pdfium.dll": "pdfium.dll",
+      "icons/documento.ico": "documento.ico",
       "pdfium/LICENSE": "licenses/PDFium-LICENSE.txt"
     }
   }

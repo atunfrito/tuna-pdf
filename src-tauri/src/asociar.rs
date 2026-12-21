@@ -18,12 +18,15 @@ fn exe() -> Option<String> {
 /// Se llama al arrancar: deja el registro como debe estar (por si se movió el .exe).
 pub fn registrar() {
     let Some(exe) = exe() else { return };
+    // Los .pdf llevan su propio icono (hoja con «PDF»), no el de la app; si falta, el del .exe.
+    let ico = std::path::Path::new(&exe).with_file_name("documento.ico");
+    let icono = if ico.is_file() { format!("\"{}\"", ico.display()) } else { format!("\"{exe}\",0") };
     let hkcu = RegKey::predef(HKEY_CURRENT_USER);
     let r = || -> std::io::Result<()> {
         // El tipo de archivo propio.
         let (clase, _) = hkcu.create_subkey(format!(r"Software\Classes\{PROGID}"))?;
         clase.set_value("", &"Documento PDF")?;
-        clase.create_subkey("DefaultIcon")?.0.set_value("", &format!("\"{exe}\",0"))?;
+        clase.create_subkey("DefaultIcon")?.0.set_value("", &icono)?;
         clase.create_subkey(r"shell\open\command")?.0.set_value("", &format!("\"{exe}\" \"%1\""))?;
         let (app, _) = clase.create_subkey("Application")?;
         app.set_value("ApplicationName", &APP)?;
@@ -32,7 +35,7 @@ pub fn registrar() {
         let (apl, _) = hkcu.create_subkey(r"Software\Classes\Applications\tuna-pdf.exe")?;
         apl.set_value("FriendlyAppName", &APP)?;
         apl.create_subkey("SupportedTypes")?.0.set_value(".pdf", &"")?;
-        apl.create_subkey("DefaultIcon")?.0.set_value("", &format!("\"{exe}\",0"))?;
+        apl.create_subkey("DefaultIcon")?.0.set_value("", &icono)?;
         apl.create_subkey(r"shell\open\command")?.0.set_value("", &format!("\"{exe}\" \"%1\""))?;
         hkcu.create_subkey(r"Software\Classes\.pdf\OpenWithList\tuna-pdf.exe")?;
         // Que salga en «Abrir con» de los .pdf.
