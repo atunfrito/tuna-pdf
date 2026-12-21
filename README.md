@@ -7,7 +7,7 @@
 **A PDF reader and editor for Windows 10 and 11.**
 Read, annotate, organize, fill in, protect and sign your PDFs. No accounts, no ads, nothing uploaded anywhere.
 
-[English](#what-it-does) · [Español](#en-español)
+[Download](https://github.com/atunfrito/tuna-pdf/releases/latest) · [English](#what-it-does) · [Español](#en-español)
 
 <sub>Free and open source. If you like it, a star on GitHub helps more people find it. · Gratis y de código abierto. Si te gusta, una estrella en GitHub ayuda a que la encuentre más gente.</sub>
 
@@ -63,8 +63,14 @@ Everything happens on your computer. No telemetry, no account, no cloud: tuna-pd
 
 ## Install
 
-tuna-pdf doesn't have public releases yet. Until then you can build it yourself (below). The installer installs for your user only, in `%LOCALAPPDATA%\tuna-pdf`, and doesn't ask for admin rights.
+Download `tuna-pdf_x.y.z_x64-setup.exe` from the [latest release](https://github.com/atunfrito/tuna-pdf/releases/latest) and run it. It installs for your user only, in `%LOCALAPPDATA%\tuna-pdf`, and doesn't ask for admin rights.
 
+There's also a portable `.zip`: unzip it and run `tuna-pdf.exe` (keep `pdfium.dll` next to it).
+
+The installer isn't code-signed, so Windows SmartScreen may warn you the first time: click **More info → Run anyway**. Every release is built by GitHub Actions straight from the tagged source ([`release.yml`](.github/workflows/release.yml)), and the SHA-256 of each file is listed in the release notes.
+
+**Stay in the loop:** *Watch → Custom → Releases* on this repository to get an email for each new version.
+**Found a bug?** [Open an issue](https://github.com/atunfrito/tuna-pdf/issues/new) — English or Spanish.
 **Like it?** tuna-pdf is free and will stay that way. If it saves you time, you can [buy me a coffee on Ko-fi](https://ko-fi.com/atunfrito).
 
 ### Build it yourself
@@ -133,13 +139,15 @@ The tests open a real PDF and go through metadata, bookmarks, comments, OCR, sec
 
 Todo pasa en tu equipo: tuna-pdf no se conecta a internet. Los enlaces de un PDF no se abren solos, primero te pregunta. La firma digital usa el almacén de certificados de Windows y la app nunca ve tu clave privada.
 
-Todavía no hay versiones publicadas. Para compilarla hace falta Node 22+, Rust y WebView2:
+Para instalarla, baja `tuna-pdf_x.y.z_x64-setup.exe` de la [última versión](https://github.com/atunfrito/tuna-pdf/releases/latest) y ábrelo. Se instala solo para tu usuario, en `%LOCALAPPDATA%\tuna-pdf`, sin pedir permisos. Si SmartScreen avisa: **Más información → Ejecutar de todas formas**. También hay un `.zip` portable.
+
+Para compilarla tú hace falta Node 22+, Rust y WebView2:
 
 ```bash
 npm install
 npm run instalador
 ```
 
-El instalador queda en `src-tauri/target/release/bundle/nsis/` y se instala solo para tu usuario, sin pedir permisos.
+El instalador queda en `src-tauri/target/release/bundle/nsis/`.
 
 ¿Te gusta? Puedes invitarme a un café en [Ko-fi](https://ko-fi.com/atunfrito).
