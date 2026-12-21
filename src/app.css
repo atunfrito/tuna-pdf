@@ -106,10 +106,7 @@ svg.lucide { display: block; flex: none; }
    si no, durante el cambio de tema se veía un momento negra en claro (o blanca en oscuro). */
 .cambiando-tema .pastilla { transition: var(--desliza) !important; }
 /* El fundido del cambio de tema (ver ajustes.svelte.js). */
-/* Cambio de tema: el nuevo se abre en círculo por encima del viejo (ajustes.svelte.js). */
-::view-transition-old(root),
-::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
-::view-transition-new(root) { z-index: 2; }
+/* Cambio de tema: lo anima ajustes.svelte.js (círculo que crece y se desvanece). */
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {

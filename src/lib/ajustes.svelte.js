@@ -56,21 +56,27 @@ export async function ponerTema(tema) {
   guardar();
   const html = document.documentElement;
   const poner = () => (html.dataset.theme = tema);
-  // El tema nuevo se abre en círculo desde donde se ha pulsado (View Transitions).
-  if (document.startViewTransition && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
-    html.classList.add("cambiando-tema");
-    const tr = document.startViewTransition(poner);
+  // Un círculo del color del tema nuevo crece desde donde se ha pulsado, cubre la
+  // ventana, se cambia el tema debajo y el círculo se desvanece. (Las View
+  // Transitions se ejecutan en WebView2 pero no se llegan a ver.)
+  if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    const { x, y } = ultimoPunto;
+    const r = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y)) + 2;
+    const capa = document.createElement("div");
+    capa.setAttribute("aria-hidden", "true");
+    capa.style.cssText = `position:fixed;inset:0;z-index:2147483647;pointer-events:none;background:${tema === "dark" ? "#191816" : "#f7f6f3"}`;
+    document.body.appendChild(capa);
     try {
-      await tr.ready;
-      const { x, y } = ultimoPunto;
-      const r = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y));
-      html.animate(
-        { clipPath: [`circle(0px at ${x}px ${y}px)`, `circle(${r}px at ${x}px ${y}px)`] },
-        { duration: 520, easing: "cubic-bezier(0.4, 0, 0.2, 1)", pseudoElement: "::view-transition-new(root)" },
-      );
-      await tr.finished;
-    } catch {}
-    html.classList.remove("cambiando-tema");
+      await capa.animate({ clipPath: [`circle(0px at ${x}px ${y}px)`, `circle(${r}px at ${x}px ${y}px)`] }, { duration: 380, easing: "cubic-bezier(0.55, 0, 0.35, 1)", fill: "forwards" }).finished;
+      html.classList.add("cambiando-tema");
+      poner();
+      await new Promise((ok) => requestAnimationFrame(() => requestAnimationFrame(ok)));
+      html.classList.remove("cambiando-tema");
+      await capa.animate({ opacity: [1, 0] }, { duration: 260, easing: "ease-out", fill: "forwards" }).finished;
+    } catch {
+      poner();
+    }
+    capa.remove();
   } else poner();
   if (enTauri) {
     const { getCurrentWindow } = await import("@tauri-apps/api/window");
