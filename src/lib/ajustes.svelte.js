@@ -22,6 +22,7 @@ export const ajustes = $state({
   escala: 1, // escala de los planos al medir (1:N)
   lectura: "normal", // colores de lectura: normal | sepia | noche | gris
   firma: null, // trazos normalizados (0..1) de la firma guardada
+  buscarActualizaciones: true,
   recientes: [], // [{ ruta, nombre, pagina }]
 });
 

@@ -2,9 +2,10 @@
   // Ajustes con tres pestañas, como en tuna-fonts: ajustes · atajos · acerca de.
   import { SlidersHorizontal, Keyboard, Info, X, Sun, Moon, ArrowUpRight } from "@lucide/svelte";
   import Segmentado from "./Segmentado.svelte";
-  import { ajustes, guardar, ponerTema, ponerIdioma } from "../lib/ajustes.svelte.js";
+  import { ajustes, enTauri, guardar, ponerTema, ponerIdioma } from "../lib/ajustes.svelte.js";
   import { invocar } from "../lib/pdf.svelte.js";
   import { t } from "../lib/i18n.svelte.js";
+  import { nueva, buscarApp } from "../lib/actualizador.svelte.js";
   import logo from "../assets/logo.svg";
 
   let { oncerrar, pestana = $bindable("ajustes") } = $props();
@@ -15,6 +16,9 @@
     { id: "acerca", texto: t("Acerca de"), icono: Info },
   ]);
   const poner = (k, v) => ((ajustes[k] = v), guardar());
+
+  let version = $state("");
+  if (enTauri) import("@tauri-apps/api/app").then((m) => m.getVersion()).then((v) => (version = v));
 
   // App predeterminada para PDF: se vuelve a mirar al volver a la ventana (desde Configuración).
   let pred = $state(null);
@@ -107,6 +111,13 @@
           </div>
           <div class="opcion">
             <span class="txt">
+              <span class="eti">{t("Buscar actualizaciones")}</span>
+              <span class="pista">{t("Al abrir, pregunta a GitHub si hay versión nueva. Es lo único que se conecta.")}</span>
+            </span>
+            <Segmentado etiqueta={t("Buscar actualizaciones")} opciones={[{ valor: true, etiqueta: t("Sí") }, { valor: false, etiqueta: t("No") }]} valor={ajustes.buscarActualizaciones} onelegir={(v) => poner("buscarActualizaciones", v)} />
+          </div>
+          <div class="opcion">
+            <span class="txt">
               <span class="eti">{t("Firma guardada")}</span>
               <span class="pista">{ajustes.firma?.trazos?.length ? t("Se pone con la herramienta Firmar (F).") : t("Todavía no has dibujado tu firma.")}</span>
             </span>
@@ -131,11 +142,21 @@
             <img src={logo} alt="" width="72" height="72" draggable="false" />
             <span class="nombre">
               <span class="marca grande">tuna-pdf<i>.</i></span>
-              <span class="ver">v0.1.0</span>
+              <span class="ver">{version && `v${version}`}</span>
             </span>
           </div>
           <p class="tagline">{t("Lector y editor de PDF rápido, sin cuentas ni nube. Lee, busca, anota, firma, organiza y protege tus PDF.")}</p>
           <div class="enlaces">
+            <div class="enlace">
+              <span>
+                {#if nueva.estado === "buscando"}{t("Buscando…")}
+                {:else if nueva.estado === "nada"}{t("Tienes la última versión.")}
+                {:else if nueva.estado === "disponible"}{t("tuna-pdf {v} disponible", { v: nueva.version })}
+                {:else if nueva.estado === "error"}{t("No se ha podido consultar GitHub.")}
+                {:else}{t("Actualizaciones")}{/if}
+              </span>
+              <button type="button" class="link" disabled={["buscando", "bajando", "instalando"].includes(nueva.estado)} onclick={() => buscarApp(true)}>{t("Buscar ahora")}</button>
+            </div>
             <div class="enlace"><span>{t("Motor de PDF")}</span><span class="mono">PDFium (BSD)</span></div>
             <div class="enlace"><span>{t("Edición avanzada")}</span><span class="mono">lopdf (MIT)</span></div>
             <div class="enlace">

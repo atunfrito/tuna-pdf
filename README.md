@@ -34,6 +34,7 @@ Read, annotate, organize, fill in, protect and sign your PDFs. No accounts, no a
 - **Print** with its own dialog: printer, pages, copies, colour or black and white, with a preview.
 - **Ctrl K** finds any tool or action by name.
 - Light and dark theme, Spanish and English, keyboard shortcuts for almost everything.
+- **Updates itself**: when there's a new version it tells you, and one click installs it. Only packages signed with the project's key are accepted.
 - **Default app for PDFs**: it registers with Windows so you can pick it in *Settings → Apps → Default apps* (the app has a button that takes you there).
 
 ### Light or dark
@@ -55,7 +56,7 @@ The PDF in the screenshots is a sample made for this repository: [`docs/muestra/
 
 ## Privacy
 
-Everything happens on your computer. No telemetry, no account, no cloud: tuna-pdf doesn't connect to the internet at all.
+Everything happens on your computer. No telemetry, no account, no cloud. The only thing that goes online is **one request to GitHub on startup** to see if there's a new version. Nothing is sent about you or your files, and you can turn it off in *Settings → Check for updates*.
 
 - Links inside a PDF never open by themselves: the app asks first and shows you where they go.
 - Your signature and settings stay in `%APPDATA%\es.atunfrito.tunapdf`.
@@ -65,7 +66,9 @@ Everything happens on your computer. No telemetry, no account, no cloud: tuna-pd
 
 Download `tuna-pdf_x.y.z_x64-setup.exe` from the [latest release](https://github.com/atunfrito/tuna-pdf/releases/latest) and run it. It installs for your user only, in `%LOCALAPPDATA%\tuna-pdf`, and doesn't ask for admin rights.
 
-There's also a portable `.zip`: unzip it and run `tuna-pdf.exe` (keep `pdfium.dll` next to it).
+There's also a portable `.zip`: unzip it and run `tuna-pdf.exe` (keep `pdfium.dll` next to it). The portable copy tells you about new versions, but you download them yourself.
+
+Coming from 0.1.0? It doesn't have the updater yet: run the new installer once, your settings stay.
 
 The installer isn't code-signed, so Windows SmartScreen may warn you the first time: click **More info → Run anyway**. Every release is built by GitHub Actions straight from the tagged source ([`release.yml`](.github/workflows/release.yml)), and the SHA-256 of each file is listed in the release notes.
 
@@ -135,9 +138,10 @@ The tests open a real PDF and go through metadata, bookmarks, comments, OCR, sec
 - **Imprimir** con su propio diálogo y vista previa.
 - **Ctrl K** encuentra cualquier herramienta o acción por su nombre.
 - Tema claro y oscuro, español e inglés, y atajos de teclado para casi todo.
+- **Se actualiza sola**: avisa de la versión nueva y se instala con un clic. Solo acepta paquetes firmados con la clave del proyecto.
 - **App predeterminada para PDF**: se registra en Windows para que puedas elegirla en *Configuración → Aplicaciones → Aplicaciones predeterminadas* (en ajustes hay un botón que te lleva).
 
-Todo pasa en tu equipo: tuna-pdf no se conecta a internet. Los enlaces de un PDF no se abren solos, primero te pregunta. La firma digital usa el almacén de certificados de Windows y la app nunca ve tu clave privada.
+Todo pasa en tu equipo. Lo único que sale a internet es una consulta a GitHub al abrir para ver si hay versión nueva, y se puede desactivar en ajustes. Los enlaces de un PDF no se abren solos, primero te pregunta. La firma digital usa el almacén de certificados de Windows y la app nunca ve tu clave privada.
 
 Para instalarla, baja `tuna-pdf_x.y.z_x64-setup.exe` de la [última versión](https://github.com/atunfrito/tuna-pdf/releases/latest) y ábrelo. Se instala solo para tu usuario, en `%LOCALAPPDATA%\tuna-pdf`, sin pedir permisos. Si SmartScreen avisa: **Más información → Ejecutar de todas formas**. También hay un `.zip` portable.
 

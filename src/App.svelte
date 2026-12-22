@@ -12,6 +12,8 @@
     ScanText, GitCompare, Presentation, Palette, Eraser, MessageSquarePlus, PenLine, Type, FileOutput, ShieldCheck, Signature, Bookmark,
     TextCursorInput, Home, MoveHorizontal, Maximize,
   } from "@lucide/svelte";
+  import Actualizacion from "./componentes/Actualizacion.svelte";
+  import { iniciarActualizador } from "./lib/actualizador.svelte.js";
   import Acciones from "./componentes/Acciones.svelte";
   import Comparar from "./componentes/Comparar.svelte";
   import Presentacion from "./componentes/Presentacion.svelte";
@@ -72,7 +74,7 @@
   // Arranque: ajustes, los PDF de la línea de órdenes, arrastrar archivos y
   // preguntar por lo que esté sin guardar al cerrar la ventana.
   $effect(() => {
-    cargarAjustes();
+    cargarAjustes().then(iniciarActualizador);
     if (fallo) avisar(t("No se ha podido cargar el motor de PDF."), "err", fallo);
     if (!enTauri) return;
     const quitar = [];
@@ -409,6 +411,7 @@
     {/if}
     {#if arrastrando}<div class="soltar"><span>{t("Suelta para abrir")}</span></div>{/if}
     <Avisos />
+    <Actualizacion />
   </main>
 </div>
 

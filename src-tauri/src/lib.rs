@@ -185,6 +185,13 @@ fn hacer_predeterminada() {
     asociar::abrir_configuracion();
 }
 
+/// La portable no se puede actualizar sola (el actualizador instalaría la app).
+/// La instalada tiene su desinstalador al lado.
+#[tauri::command]
+fn es_portable() -> bool {
+    std::env::current_exe().map_or(true, |e| !e.with_file_name("uninstall.exe").is_file())
+}
+
 /// Los PDF con los que se ha abierto la app (doble clic o «Abrir con»).
 #[tauri::command]
 fn archivos_iniciales() -> Vec<String> {
@@ -237,6 +244,7 @@ pub fn run() {
         }))
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_store::Builder::new().build())
+        .plugin(tauri_plugin_updater::Builder::new().build())
         .manage(Motor::default())
         .register_asynchronous_uri_scheme_protocol("pdf", |ctx, req: Request<Vec<u8>>, responder| {
             let app = ctx.app_handle().clone();
@@ -255,7 +263,7 @@ pub fn run() {
         })
         .invoke_handler(tauri::generate_handler![
             abrir, cerrar, texto, buscar, enlaces, anotar, borrar_anotacion, paginas_op, deshacer, estado_doc, guardar, extraer, unir,
-            propiedades, info_archivo, mostrar_en_carpeta, abrir_url, archivos_iniciales, predeterminada, hacer_predeterminada,
+            propiedades, info_archivo, mostrar_en_carpeta, abrir_url, archivos_iniciales, predeterminada, hacer_predeterminada, es_portable,
             comandos::poner_metadatos, comandos::poner_marcadores, comandos::poner_etiquetas, comandos::capas, comandos::poner_capas,
             comandos::proteger, comandos::protegido, comandos::comprimir, comandos::campos, comandos::poner_campo, comandos::borrar_formulario,
             comandos::comentarios, comandos::editar_comentario, comandos::borrar_anotacion_i, comandos::mover_anotacion, comandos::ocr,
