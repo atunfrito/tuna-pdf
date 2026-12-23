@@ -1,0 +1,321 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>tuna-pdf — lector y editor de PDF rápido y gratis para Windows</title>
+<meta name="description" content="Abre tus PDF en un segundo, más o menos. Anota, ordena, firma, tacha y protege en Windows 10 y 11 sin subir nada. Gratis, de código abierto, sin cuenta y sin anuncios.">
+<link rel="canonical" href="https://atunfrito.es/tuna-pdf/es/">
+<link rel="alternate" hreflang="en" href="https://atunfrito.es/tuna-pdf/">
+<link rel="alternate" hreflang="es" href="https://atunfrito.es/tuna-pdf/es/">
+<link rel="alternate" hreflang="x-default" href="https://atunfrito.es/tuna-pdf/">
+<meta name="theme-color" content="#f7f6f3" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#191816" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="../img/icon.svg" type="image/svg+xml">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="tuna-pdf">
+<meta property="og:title" content="tuna-pdf — edita tus PDF sin subir nada">
+<meta property="og:description" content="Un lector y editor de PDF gratis y de código abierto para Windows. Sin cuenta, sin anuncios y sin nube.">
+<meta property="og:url" content="https://atunfrito.es/tuna-pdf/es/">
+<meta property="og:image" content="https://atunfrito.es/tuna-pdf/img/og-es.png">
+<meta property="og:locale" content="es_ES">
+<meta name="twitter:card" content="summary_large_image">
+<script>try { const t = localStorage.getItem("tf-tema"); if (t) document.documentElement.dataset.theme = t; } catch {}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700&family=Gochi+Hand&family=JetBrains+Mono:wght@500;600;700&display=swap">
+<link rel="stylesheet" href="../estilo.css?v=fe574871">
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"SoftwareApplication","name":"tuna-pdf","applicationCategory":"BusinessApplication","operatingSystem":"Windows 10, Windows 11","offers":{"@type":"Offer","price":"0","priceCurrency":"EUR"},"license":"https://opensource.org/licenses/MIT","url":"https://atunfrito.es/tuna-pdf/","downloadUrl":"https://github.com/atunfrito/tuna-pdf/releases/latest","image":"https://atunfrito.es/tuna-pdf/img/og-en.png","inLanguage":["en","es"],"author":{"@type":"Person","name":"atunfrito","url":"https://atunfrito.es/"},"description":"Lector y editor de PDF gratis y de código abierto para Windows: anotar, ordenar páginas, firmar, tachar, OCR, contraseñas y búsqueda, todo sin conexión."}
+</script>
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[
+{"@type":"Question","name":"¿tuna-pdf es gratis de verdad?","acceptedAnswer":{"@type":"Answer","text":"Sí. Es de código abierto con licencia MIT, sin versión de pago, sin cuenta, sin marcas de agua y sin anuncios."}},
+{"@type":"Question","name":"¿Sube mis PDF a algún sitio?","acceptedAnswer":{"@type":"Answer","text":"No. Todo pasa en tu ordenador. La app solo pregunta a GitHub al arrancar si hay versión nueva, y se puede quitar."}},
+{"@type":"Question","name":"¿Por qué me avisa SmartScreen?","acceptedAnswer":{"@type":"Answer","text":"El instalador aún no está firmado, así que SmartScreen puede avisar la primera vez. Pulsa Más información y luego Ejecutar de todas formas. Cada versión la compila GitHub Actions desde el código público."}}
+]}
+</script>
+<script>window.TF = {"verbos": ["Fírmalo", "Anótalo", "Ordénalo", "Táchalo", "Protégelo"], "coma": ","};</script>
+</head>
+<body>
+
+<header class="nav">
+  <div class="envoltura">
+    <a class="logo" href="#" aria-label="tuna-pdf">
+      <img src="../img/icon.svg" alt="" width="30" height="30">
+      <span class="marca">tuna-pdf<i>.</i></span>
+    </a>
+    <nav class="enlaces" aria-label="Secciones">
+      <a href="#prueba">Pruébala</a>
+      <a href="#funciones">Funciones</a>
+      <a href="#versiones">Novedades</a>
+      <a href="#preguntas">FAQ</a>
+    </nav>
+    <div class="derecha">
+      <a class="idioma" href="../" hreflang="en" lang="en">EN</a>
+      <a class="kofi-nav" href="https://ko-fi.com/atunfrito" target="_blank" rel="noopener" title="Apoya tuna-pdf en Ko-fi"><img src="../img/kofi.svg" width="20" height="16" alt=""><span>Ko-fi</span></a>
+      <a class="estrellas" href="https://github.com/atunfrito/tuna-pdf" target="_blank" rel="noopener" aria-label="GitHub">
+        <svg class="i" viewBox="0 0 24 24"><path d="M15 22v-4a4.8 4.8 0 0 0-1-3.5c3 0 6-2 6-5.5.08-1.25-.27-2.48-1-3.5.28-1.15.28-2.35 0-3.5 0 0-1 0-3 1.5-2.64-.5-5.36-.5-8 0C6 2 5 2 5 2c-.3 1.15-.3 2.35 0 3.5A5.403 5.403 0 0 0 4 9c0 3.5 3 5.5 6 5.5-.39.49-.68 1.05-.85 1.65-.17.6-.22 1.23-.15 1.85v4"/><path d="M9 18c-4.51 2-5-2-7-2"/></svg>
+        <b>GitHub</b>
+      </a>
+      <a class="boton chico" href="https://github.com/atunfrito/tuna-pdf/releases/download/v0.2.0/tuna-pdf_0.2.0_x64-setup.exe" data-descarga aria-label="Descargar">
+        <svg class="i" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/><path d="M12 15V3"/></svg>
+        <span>Descargar</span>
+      </a>
+    </div>
+  </div>
+</header>
+
+<main>
+  <div class="portada envoltura">
+    <a class="aviso entra" href="https://github.com/atunfrito/tuna-pdf/releases/latest" target="_blank" rel="noopener"><b>v<span data-version>0.2.0</span></b><span data-novedad>tuna-pdf ya se actualiza sola: avisa de la versión nueva y la instala…</span> →</a>
+    <h1 class="entra" style="--d:.08s"><span class="linea">Ábrelo en un segundo.</span> <span class="linea"><span class="mutante">Fírmalo</span> ahí mismo.</span></h1>
+    <p class="sub entra" style="--d:.2s">Doble clic en un PDF y a leer. Sin cuenta y sin anuncios. Y cuando toca anotar, firmar, ordenar o tachar, está todo en la misma ventana, sin subir nada.</p>
+    <div class="acciones entra" style="--d:.28s">
+      <a class="boton" href="https://github.com/atunfrito/tuna-pdf/releases/download/v0.2.0/tuna-pdf_0.2.0_x64-setup.exe" data-descarga>
+        <svg class="i" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/><path d="M12 15V3"/></svg>
+        Descargar para Windows <small><span data-peso>7,0 MB</span></small>
+      </a>
+    </div>
+    <p class="letra-pequena entra" style="--d:.34s">Gratis y de código abierto (MIT) · Sin telemetría · Windows 10 y 11, 64 bits · <a href="https://github.com/atunfrito/tuna-pdf/releases/download/v0.2.0/tuna-pdf_0.2.0_x64-portable.zip" data-portable>versión portable</a></p>
+
+    <div class="escena entra" style="--d:.42s">
+      <div class="tema-flotante">
+        <span class="mano">pruébalo →</span>
+        <div class="seg seg-tema" role="group" aria-label="Tema">
+          <span class="pastilla"></span>
+          <button type="button" data-v="light" aria-label="Claro"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2m-7.07-14.07 1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg></button>
+          <button type="button" data-v="dark" aria-label="Oscuro"><svg class="i" viewBox="0 0 24 24"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg></button>
+        </div>
+      </div>
+      <div class="ventana">
+        <img data-captura data-clara="../img/es-light.webp" data-oscura="../img/es-dark.webp" src="../img/es-light.webp" width="1280" height="860" alt="tuna-pdf con un PDF abierto: una línea resaltada, un subrayado, una nota y un recuadro en la página, las herramientas a la izquierda y los comentarios a la derecha" fetchpriority="high">
+      </div>
+    </div>
+  </div>
+
+  <!-- Pruébala aquí mismo -->
+  <section id="prueba">
+    <div class="envoltura">
+      <div class="cabeza sube">
+        <span class="etiqueta">Pruébala aquí</span>
+        <h2>Tápalo. <em>Y mira lo que queda debajo.</em></h2>
+        <p>Poner un recuadro negro en un PDF esconde el texto a la vista, no en el archivo. Tacha unas palabras y mira la diferencia. También puedes resaltar y firmar.</p>
+      </div>
+      <div class="mesa sube">
+        <div class="papel-lado">
+          <div class="herr" role="group" aria-label="Herramientas">
+            <button type="button" data-h="tachar"><svg class="i" viewBox="0 0 24 24"><path d="m7 21-4.3-4.3c-1-1-1-2.5 0-3.4l9.6-9.6c1-1 2.5-1 3.4 0l5.6 5.6c1 1 1 2.5 0 3.4L13 21"/><path d="M22 21H7M5 11l9 9"/></svg>Tachar</button>
+            <button type="button" data-h="resaltar"><svg class="i" viewBox="0 0 24 24"><path d="m9 11-6 6v3h9l3-3"/><path d="m22 12-4.6 4.6a2 2 0 0 1-2.8 0l-5.2-5.2a2 2 0 0 1 0-2.8L14 4"/></svg>Resaltar</button>
+            <button type="button" data-h="subrayar"><svg class="i" viewBox="0 0 24 24"><path d="M6 4v6a6 6 0 0 0 12 0V4M4 20h16"/></svg>Subrayar</button>
+          </div>
+          <div class="papel">
+            <h3>Contrato de venta de un atún</h3>
+            <p data-t>La compradora, [Marina Ejemplo,] pagará [12.500 €] por un atún rojo, que se entregará en el [muelle 7] antes de mediodía.</p>
+            <p data-t>Si el atún se escapa, ambas partes acuerdan no contarlo. Referencia: [ATUN-4471]</p>
+            <div class="rubrica"><canvas aria-label="Dibuja tu firma"></canvas><span>firma aquí</span></div>
+          </div>
+        </div>
+        <div class="dentro">
+          <p>Lo que saca quien copie el texto del archivo:</p>
+          <div class="archivo"><b>Con un recuadro negro encima</b><code id="capa"></code></div>
+          <div class="archivo bien"><b>Tachado con tuna-pdf</b><code id="seguro"></code></div>
+          <button type="button" class="limpiar">Empezar de nuevo</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Funciones -->
+  <section id="funciones">
+    <div class="envoltura">
+      <div class="cabeza sube">
+        <span class="etiqueta">Funciones</span>
+        <h2>Todo eso para lo que abres otra web. <em>En una ventana.</em></h2>
+      </div>
+      <div class="rejilla">
+        <article class="carta mas sube">
+          <div class="texto">
+            <div class="icono"><svg class="i" viewBox="0 0 24 24"><rect width="7" height="7" x="3" y="3" rx="1"/><rect width="7" height="7" x="14" y="3" rx="1"/><rect width="7" height="7" x="14" y="14" rx="1"/><rect width="7" height="7" x="3" y="14" rx="1"/></svg></div>
+            <h3>Pon las páginas en orden</h3>
+            <p>Arrastra para ordenar, gira, borra, numera, mete otro PDF o saca páginas a uno nuevo. Y junta varios archivos o divide uno.</p>
+          </div>
+          <div class="foto borde" style="min-height:300px"><img class="arriba" loading="lazy" src="../img/es-organize.webp" alt="Organizar páginas: seis miniaturas y una barra de acciones"></div>
+        </article>
+        <article class="carta sube" style="--d:.08s">
+          <div class="texto">
+            <div class="icono"><svg class="i" viewBox="0 0 24 24"><rect width="20" height="16" x="2" y="4" rx="2"/><path d="M6 8h.01M10 8h.01M14 8h.01M18 8h.01M6 12h.01M10 12h.01M14 12h.01M18 12h.01M7 16h10"/></svg></div>
+            <h3>Una tecla por herramienta</h3>
+            <p>Y si no te acuerdas de dónde está algo, Ctrl K lo encuentra por su nombre.</p>
+          </div>
+          <div class="teclas">
+            <div><span><kbd>Ctrl</kbd><kbd>K</kbd></span>buscar cualquier acción</div>
+            <div><span><kbd>H</kbd></span>resaltar</div>
+            <div><span><kbd>F</kbd></span>firmar</div>
+            <div><span><kbd>X</kbd></span>tachado seguro</div>
+            <div><span><kbd>Ctrl</kbd><kbd>G</kbd></span>organizar páginas</div>
+          </div>
+        </article>
+        <article class="carta ancha sube">
+          <div class="texto">
+            <div class="icono"><svg class="i" viewBox="0 0 24 24"><path d="m21 17-2.156-1.868A.5.5 0 0 0 18 15.5v.5a1 1 0 0 1-1 1h-2a1 1 0 0 1-1-1c0-2.545-3.991-3.97-8.5-4a1 1 0 0 0 0 5c4.153 0 4.745-11.295 5.708-13.5a2.5 2.5 0 1 1 3.31 3.284"/><path d="M3 21h18"/></svg></div>
+            <h3>Dibuja tu firma una vez</h3>
+            <p>Se queda guardada en tu ordenador. Después, un clic la pone donde haga falta y la arrastras hasta su sitio.</p>
+          </div>
+          <div class="foto"><img loading="lazy" src="../img/es-sign.webp" alt="Una firma colocada en la casilla de firma de un formulario"></div>
+        </article>
+        <article class="carta ancha sube" style="--d:.08s">
+          <div class="texto">
+            <div class="icono"><svg class="i" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg></div>
+            <h3>Encuéntralo, también en un escaneo</h3>
+            <p>Cada coincidencia, marcada en la página. Y si el PDF es una foto, el reconocimiento de texto de Windows lo convierte en texto que se puede buscar y copiar.</p>
+          </div>
+          <div class="foto borde"><img class="arriba" loading="lazy" src="../img/es-search.webp" alt="Buscador con las coincidencias marcadas en la página" style="object-position: 62% 0; transform-origin: 62% 0"></div>
+        </article>
+        <article class="carta sube"><div class="texto">
+          <div class="icono"><svg class="i" viewBox="0 0 24 24"><rect width="18" height="11" x="3" y="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg></div>
+          <h3>Ciérralo con llave</h3><p>Contraseña con cifrado AES-256, antes de mandárselo a nadie.</p></div></article>
+        <article class="carta sube" style="--d:.08s"><div class="texto">
+          <div class="icono"><svg class="i" viewBox="0 0 24 24"><path d="M12 3v18M3 8h5M3 12h5M3 16h5M16 8h5M16 12h5M16 16h5"/></svg></div>
+          <h3>Compara dos versiones</h3><p>Mira qué ha cambiado entre dos PDF sin leértelos enteros los dos.</p></div></article>
+        <article class="carta sube" style="--d:.16s"><div class="texto">
+          <div class="icono"><svg class="i" viewBox="0 0 24 24"><path d="M4 14h6v6M20 10h-6V4M14 10l7-7M3 21l7-7"/></svg></div>
+          <h3>Hazlo más pequeño</h3><p>Comprímelo para que quepa en un correo, o exporta las páginas como imágenes y el texto a un archivo.</p></div></article>
+      </div>
+
+      <div class="cifras sube">
+        <div class="cifra"><b class="num">≈1 s</b><span>del doble clic a leer*</span></div>
+        <div class="cifra"><b class="num">0</b><span>PDF subidos a internet</span></div>
+        <div class="cifra"><b class="num"><span data-peso>7,0 MB</span></b><span>el instalador, sin permisos de administrador</span></div>
+        <div class="cifra"><b class="num">0 €</b><span>sin versión de pago ni prueba que caduque</span></div>
+      </div>
+      <p class="letra-pequena sube">* Entre 0,85 y 1,34 s en cinco aperturas de la versión 0.2.0 con un PDF de texto de 20 páginas, en un Ryzen 5 5600X con 32 GB de RAM. La primera apertura tras encender el PC, o un PDF pesado, puede tardar más.</p>
+    </div>
+  </section>
+
+  <!-- Tres pasos -->
+  <section id="empezar">
+    <div class="envoltura">
+      <div class="cabeza sube">
+        <span class="etiqueta">Para empezar</span>
+        <h2>Que abra todos tus PDF. <em>Tres pasos.</em></h2>
+      </div>
+      <div class="mudanza">
+        <div class="paso sube"><h3>Instálala</h3><p>Solo para tu usuario, sin permisos de administrador. Luego se actualiza sola.</p></div>
+        <div class="paso sube" style="--d:.08s"><h3>Abre los ajustes</h3><p>En «App para abrir PDF», pulsa «Hacer predeterminada»: te lleva directo a la página de Windows que toca.</p></div>
+        <div class="paso sube" style="--d:.16s"><h3>Doble clic en un PDF</h3><p>Se abren en pestañas, y recuerda la página en la que ibas.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Privacidad -->
+  <section>
+    <div class="envoltura">
+      <div class="privada sube">
+        <div>
+          <span class="etiqueta">Privacidad</span>
+          <h2>Contratos, nóminas, DNI. <em>No en el servidor de otro.</em></h2>
+          <p>Todo pasa en tu ordenador y funciona sin internet. La app solo pregunta a GitHub al arrancar si hay versión nueva. Eso también se puede quitar, y el código es público por si lo quieres comprobar.</p>
+        </div>
+        <div class="ceros">
+          <div class="cero"><b>0</b><span>cuentas<small>La abres y la usas.</small></span></div>
+          <div class="cero"><b>0</b><span>anuncios<small>Tampoco marcas de agua.</small></span></div>
+          <div class="cero"><b>0</b><span>telemetría<small>No se manda nada sobre ti ni tus archivos.</small></span></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- versiones -->
+  <section id="versiones">
+    <div class="envoltura">
+      <div class="cabeza sube">
+        <span class="etiqueta">Novedades</span>
+        <h2>Recién salida. <em>Y va rápido.</em></h2>
+      </div>
+      <div class="versiones sube">
+<a class="version" href="https://github.com/atunfrito/tuna-pdf/releases/tag/v0.2.0" target="_blank" rel="noopener"><b class="num">v0.2.0</b><time datetime="2026-12-22">22 dic 2026</time><span>tuna-pdf ya se actualiza sola: avisa de la versión nueva y la instala…</span><svg class="i" viewBox="0 0 24 24"><path d="M7 17 17 7M7 7h10v10"/></svg></a>
+<a class="version" href="https://github.com/atunfrito/tuna-pdf/releases/tag/v0.1.0" target="_blank" rel="noopener"><b class="num">v0.1.0</b><time datetime="2026-12-22">22 dic 2026</time><span>Primera versión: leer, anotar, organizar, tachar, proteger y firmar</span><svg class="i" viewBox="0 0 24 24"><path d="M7 17 17 7M7 7h10v10"/></svg></a>
+      </div>
+      <p class="todas sube"><a href="https://github.com/atunfrito/tuna-pdf/releases" target="_blank" rel="noopener">Todas las versiones en GitHub →</a></p>
+    </div>
+  </section>
+  <!-- /versiones -->
+
+  <section id="preguntas">
+    <div class="envoltura">
+      <div class="cabeza sube">
+        <span class="etiqueta">FAQ</span>
+        <h2>Preguntas</h2>
+      </div>
+      <div class="preguntas sube">
+        <details><summary>¿Es gratis de verdad?<span class="mas-menos"></span></summary><p>Sí. Es de código abierto con licencia MIT, sin versión de pago, sin cuenta, sin marcas de agua y sin anuncios. Si te ahorra tiempo, puedes <a href="https://ko-fi.com/atunfrito">invitarme a un café</a>.</p></details>
+        <details><summary>¿Por qué me avisa SmartScreen?<span class="mas-menos"></span></summary><p>El instalador aún no está firmado, así que SmartScreen puede avisarte la primera vez: pulsa <b>Más información → Ejecutar de todas formas</b>. Cada versión la compila GitHub Actions directamente desde el código público, y el SHA-256 de cada archivo está en las notas de la versión.</p></details>
+        <details><summary>¿Puedo cambiar el texto de un PDF?<span class="mas-menos"></span></summary><p>El que ya está escrito, no. Puedes añadir texto, notas y dibujos encima, rellenar formularios, tachar y cambiar las páginas de orden. Si necesitas reescribir párrafos, mejor hazlo en el documento original.</p></details>
+        <details><summary>¿Cómo funciona el tachado seguro?<span class="mas-menos"></span></summary><p>La página se convierte en una imagen con los recuadros negros ya incrustados, y la página original se borra. Después se vuelve a reconocer el texto visible para que se pueda seguir buscando. Lo que había debajo ya no está en esa página. Guarda el original si lo vas a necesitar: una vez guardado, no hay vuelta atrás. Y repasa también el título y las propiedades del documento, que no forman parte de la página.</p></details>
+        <details><summary>¿La firma vale como firma digital?<span class="mas-menos"></span></summary><p>La que dibujas es una imagen de tu firma, como si firmaras en papel y lo escanearas. La app también puede firmar con un certificado instalado en Windows, pero esa parte todavía está en pruebas: comprueba el resultado antes de fiarte.</p></details>
+        <details><summary>¿Hay versión portable?<span class="mas-menos"></span></summary><p>Sí, un <code>.zip</code> en cada versión: descomprímelo y abre <code>tuna-pdf.exe</code>, con <code>pdfium.dll</code> al lado. Te avisa de las versiones nuevas, pero no se actualiza sola.</p></details>
+        <details><summary>¿Hay versión para Mac o Linux?<span class="mas-menos"></span></summary><p>No. tuna-pdf está hecha para Windows 10 y 11, y de momento va a seguir así.</p></details>
+        <details><summary>Un PDF no se abre o se ve mal<span class="mas-menos"></span></summary><p>Es una app joven, así que eso es justo lo que quiero saber: <a href="https://github.com/atunfrito/tuna-pdf/issues/new">abre un issue</a>, en español o en inglés. No adjuntes el PDF si tiene datos personales; con una descripción o un archivo parecido basta.</p></details>
+      </div>
+    </div>
+  </section>
+
+  <!-- Apoyar -->
+  <section id="apoyar">
+    <div class="envoltura">
+      <div class="cafe sube">
+        <div class="cafe-texto">
+          <span class="etiqueta">Apoyar</span>
+          <h2>Hecho por una persona. <em>Gratis para siempre.</em></h2>
+          <p>Sin empresa detrás, sin anuncios y sin versión de pago. Si tuna-pdf te ahorra una suscripción, un café en Ko-fi me ayuda a seguir mejorándola.</p>
+          <div class="acciones izq">
+            <a class="boton-kofi" href="https://ko-fi.com/atunfrito" target="_blank" rel="noopener"><img src="../img/kofi.svg" width="30" height="24" alt="">Invítame a un café en Ko-fi</a>
+          </div>
+          <p class="otras">¿Sin un euro? Tranquilo, ayuda igual <a href="https://github.com/atunfrito/tuna-pdf" target="_blank" rel="noopener">darle una estrella en GitHub</a> o <a href="https://github.com/atunfrito/tuna-pdf/issues/new" target="_blank" rel="noopener">avisar de un fallo</a>.</p>
+        </div>
+        <a class="cafe-taza" href="https://ko-fi.com/atunfrito" target="_blank" rel="noopener" aria-label="Ko-fi">
+          <span class="vapor" aria-hidden="true"><i></i><i></i><i></i></span>
+          <img src="../img/kofi.svg" width="200" height="161" alt="">
+        </a>
+      </div>
+    </div>
+  </section>
+
+  <!-- Final -->
+  <section class="final">
+    <div class="envoltura sube">
+      <img class="icono-grande" src="../img/icon.svg" alt="" width="120" height="120" loading="lazy">
+      <h2>Tus PDF se quedan en casa.</h2>
+      <div class="acciones">
+        <a class="boton" href="https://github.com/atunfrito/tuna-pdf/releases/download/v0.2.0/tuna-pdf_0.2.0_x64-setup.exe" data-descarga>
+          <svg class="i" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/><path d="M12 15V3"/></svg>
+          Descargar tuna-pdf <small>v<span data-version>0.2.0</span></small>
+        </a>
+      </div>
+      <p class="letra-pequena">Windows 10 y 11 · gratis para siempre · MIT</p>
+      <details class="verificar">
+        <summary>Comprueba la descarga (SHA-256)</summary>
+        <p>Cada versión trae el SHA-256 de cada archivo en <a href="https://github.com/atunfrito/tuna-pdf/releases/latest">sus notas</a>. En PowerShell, ejecuta esto en la carpeta de la descarga y compáralo:</p>
+        <code class="hash">Get-FileHash .\tuna-pdf_*_x64-setup.exe</code>
+      </details>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="envoltura">
+    <span class="cueva">hecho en la cueva por <a href="https://atunfrito.es/">atunfrito</a></span>
+    <nav aria-label="Enlaces">
+      <a href="https://atunfrito.es/tuna-fonts/es/">tuna-fonts</a>
+      <a href="https://github.com/atunfrito/tuna-pdf">GitHub</a>
+      <a href="https://github.com/atunfrito/tuna-pdf/releases">Versiones</a>
+      <a href="https://github.com/atunfrito/tuna-pdf/issues/new">Avisar de un fallo</a>
+      <a class="kofi-nav" href="https://ko-fi.com/atunfrito" target="_blank" rel="noopener" title="Apoya tuna-pdf en Ko-fi"><img src="../img/kofi.svg" width="20" height="16" alt=""><span>Ko-fi</span></a>
+    </nav>
+  </div>
+</footer>
+
+<script src="../web.js?v=ffb867c7" defer></script>
+</body>
+</html>

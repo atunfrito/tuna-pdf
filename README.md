@@ -7,7 +7,7 @@
 **A PDF reader and editor for Windows 10 and 11.**
 Read, annotate, organize, fill in, protect and sign your PDFs. No accounts, no ads, nothing uploaded anywhere.
 
-[Download](https://github.com/atunfrito/tuna-pdf/releases/latest) · [English](#what-it-does) · [Español](#en-español)
+[Website](https://atunfrito.es/tuna-pdf/) · [Web en español](https://atunfrito.es/tuna-pdf/es/) · [Download](https://github.com/atunfrito/tuna-pdf/releases/latest) · [English](#what-it-does) · [Español](#en-español)
 
 <sub>Free and open source. If you like it, a star on GitHub helps more people find it. · Gratis y de código abierto. Si te gusta, una estrella en GitHub ayuda a que la encuentre más gente.</sub>
 

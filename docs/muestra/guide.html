@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>A field guide to tuna</title>
+<style>
+  @page { size: A4; margin: 0; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: Georgia, "Times New Roman", serif; color: #1b1a19; }
+  .pag { width: 210mm; height: 297mm; padding: 22mm 22mm 18mm; position: relative; page-break-after: always; overflow: hidden; }
+  .pie { position: absolute; left: 22mm; right: 22mm; bottom: 12mm; display: flex; justify-content: space-between; font: 9pt "Segoe UI", sans-serif; color: #8a837c; border-top: 1px solid #e5e0d8; padding-top: 3mm; }
+  h1 { font-size: 34pt; line-height: 1.05; margin: 0 0 6mm; letter-spacing: -0.5pt; }
+  h2 { font-size: 19pt; margin: 0 0 4mm; color: #9b0b22; }
+  h3 { font: 600 12pt "Segoe UI", sans-serif; margin: 7mm 0 2mm; }
+  p { font-size: 11.5pt; line-height: 1.55; margin: 0 0 3.5mm; text-align: justify; hyphens: auto; }
+  .entrada { font-size: 13.5pt; line-height: 1.5; color: #4a443e; }
+  .portada { background: linear-gradient(160deg, #1d2a44 0%, #0f1626 60%, #2a0d14 100%); color: #f7f6f3; display: flex; flex-direction: column; justify-content: flex-end; }
+  .portada h1 { font-size: 52pt; color: #fff; }
+  .portada .sub { font: 600 10pt "Segoe UI", sans-serif; letter-spacing: 3pt; text-transform: uppercase; color: #f5c518; margin-bottom: 8mm; }
+  .portada p { color: #d8d2c8; font-size: 14pt; text-align: left; max-width: 140mm; }
+  .portada .pez { position: absolute; top: 40mm; right: -10mm; width: 180mm; opacity: 0.95; }
+  table { width: 100%; border-collapse: collapse; font: 10.5pt "Segoe UI", sans-serif; margin: 4mm 0 6mm; }
+  th { text-align: left; background: #f3efe8; padding: 2.5mm 3mm; font-weight: 600; }
+  td { padding: 2.5mm 3mm; border-bottom: 1px solid #ece7df; }
+  .nota { border-left: 3pt solid #c8102e; background: #fbf4f4; padding: 4mm 5mm; margin: 5mm 0; font-size: 11pt; }
+  .dos { columns: 2; column-gap: 9mm; }
+  .dos p { break-inside: avoid; }
+  figure { margin: 6mm 0; text-align: center; }
+  figcaption { font: italic 9.5pt Georgia, serif; color: #8a837c; margin-top: 2mm; }
+  .campo { border: 1px solid #cfc8bd; border-radius: 2mm; height: 10mm; margin: 2mm 0 5mm; }
+  .fila { display: flex; gap: 8mm; } .fila > div { flex: 1; }
+  .eti { font: 600 9.5pt "Segoe UI", sans-serif; color: #6b645d; }
+</style>
+</head>
+<body>
+
+<section class="pag portada">
+  <svg class="pez" viewBox="0 0 400 200" aria-hidden="true">
+    <defs><linearGradient id="g" x1="0" x2="1"><stop offset="0" stop-color="#5d7fb8"/><stop offset="1" stop-color="#22355a"/></linearGradient></defs>
+    <path d="M300 100 L388 48 Q372 100 388 152 Z" fill="#22355a"/>
+    <path d="M20 100 C 50 40 150 20 230 40 C 270 52 300 80 305 100 C 300 120 270 148 230 160 C 150 180 50 160 20 100 Z" fill="url(#g)"/>
+    <path d="M150 38 L190 8 L200 36 Z M150 162 L185 190 L195 164 Z" fill="#f5c518"/>
+    <path d="M60 100 C 120 112 200 112 290 100" stroke="#a9c0e8" stroke-width="3" fill="none" opacity=".6"/>
+    <circle cx="62" cy="88" r="8" fill="#fff"/><circle cx="64" cy="88" r="4" fill="#0f1626"/>
+    <g fill="#f5c518"><path d="M240 150 l8 8 l8 -8 z"/><path d="M262 144 l7 7 l7 -7 z"/><path d="M282 134 l6 6 l6 -6 z"/></g>
+  </svg>
+  <div class="sub">Sample edition · tuna-pdf</div>
+  <h1>A field guide<br>to tuna</h1>
+  <p>Everything you ever wanted to know about one of the fastest fish in the sea, told in six pages.</p>
+</section>
+
+<section class="pag">
+  <h2>1. A sprinter of the sea</h2>
+  <p class="entrada">A bluefin tuna can go from cruising to over seventy kilometres per hour in a few seconds. Its body is a perfect spindle: nothing missing and nothing extra to slice through water.</p>
+  <p>Unlike most fish, tuna keep their muscles warmer than the water around them. That small built-in heater lets them swim in cold seas without losing strength and dive hundreds of metres in search of food.</p>
+  <p>Their fins fold into grooves in the body as they speed up, like the landing gear of a plane. The small yellow fins near the tail, called finlets, smooth the passing water and reduce the swirl behind them.</p>
+  <h3>Quick facts</h3>
+  <table>
+    <tr><th>Trait</th><th>Bluefin</th><th>Albacore</th></tr>
+    <tr><td>Usual length</td><td>2 to 3 metres</td><td>1 metre</td></tr>
+    <tr><td>Weight</td><td>up to 600 kg</td><td>up to 40 kg</td></tr>
+    <tr><td>Top speed</td><td>70 km/h</td><td>50 km/h</td></tr>
+    <tr><td>Lives up to</td><td>40 years</td><td>15 years</td></tr>
+  </table>
+  <div class="nota"><b>Did you know?</b> A tuna never stops swimming: it needs water flowing through its mouth to breathe. Even at rest, it keeps slowly moving forward.</div>
+  <p>Every spring, tuna cross the Strait of Gibraltar to breed in warmer waters. That journey, repeated for thousands of years, has shaped the culture of many towns along the coast.</p>
+  <div class="pie"><span>A field guide to tuna</span><span>2</span></div>
+</section>
+
+<section class="pag">
+  <h2>2. How to read a school</h2>
+  <div class="dos">
+    <p>Tuna travel in schools sorted by size. The largest tend to swim ahead and below; the young ones, above and in tighter groups. The surface gives plenty of clues: the water “boils” when the school comes up to feed.</p>
+    <p>Seabirds are the observer's best allies. When a cloud of gulls dives into the water again and again, there are almost certainly small fish being pushed up by the tuna.</p>
+    <p>With binoculars and patience you can spot dorsal fins cutting the surface, always in groups and heading the same way. A calm school forms a line; a hunting one, a circle.</p>
+    <p>Traditional fishermen also read the colour of the water, the temperature and the wind. Many of those signs still work today, now helped by sonar and satellites.</p>
+    <p>The best time to see them is at dawn, when the sea is calm and the light is low. At midday the glare of the sun makes everything much harder.</p>
+    <p>Always write down what you see, where and when. After a few trips you'll have your own map of the area, more reliable than any harbour rumour.</p>
+  </div>
+  <figure>
+    <svg viewBox="0 0 500 160" width="150mm" aria-hidden="true">
+      <rect width="500" height="160" rx="10" fill="#eaf1fa"/>
+      <path d="M0 50 Q125 35 250 50 T500 50" stroke="#9fbbe0" stroke-width="2" fill="none"/>
+      <g fill="#3b5486">
+        <path d="M60 90 l30 -10 l30 10 l-30 10z"/><path d="M130 105 l26 -9 l26 9 l-26 9z"/><path d="M90 120 l22 -8 l22 8 l-22 8z"/>
+        <path d="M250 80 l34 -11 l34 11 l-34 11z"/><path d="M320 98 l30 -10 l30 10 l-30 10z"/><path d="M280 118 l26 -9 l26 9 l-26 9z"/>
+        <path d="M400 92 l28 -9 l28 9 l-28 9z"/>
+      </g>
+      <g fill="#c8102e"><circle cx="200" cy="30" r="5"/><circle cx="215" cy="22" r="4"/><circle cx="230" cy="32" r="4"/></g>
+    </svg>
+    <figcaption>Figure 1. A school hunting: small fish rise and the birds (in red) give it away.</figcaption>
+  </figure>
+  <div class="pie"><span>A field guide to tuna</span><span>3</span></div>
+</section>
+
+<section class="pag">
+  <h2>3. In the kitchen</h2>
+  <p class="entrada">Almost all of the tuna gets used. Each part has its own texture and its own way of cooking.</p>
+  <h3>The cuts</h3>
+  <table>
+    <tr><th>Cut</th><th>What it's like</th><th>Best for</th></tr>
+    <tr><td>Loin</td><td>Lean and firm</td><td>Seared, tataki</td></tr>
+    <tr><td>Belly</td><td>Juicy and fatty</td><td>Preserved, grilled</td></tr>
+    <tr><td>Neck</td><td>Tasty, very tender</td><td>Stews, with onions</td></tr>
+    <tr><td>Upper belly</td><td>Fine, between loin and belly</td><td>Raw or barely seared</td></tr>
+  </table>
+  <h3>Tuna with onions (serves four)</h3>
+  <p>Cut half a kilo of tuna into cubes and salt it lightly. In a pan, slowly cook three large sliced onions in good olive oil until golden and almost sweet; it takes a good half hour and there are no shortcuts.</p>
+  <p>Add a bay leaf and a splash of white wine and let it evaporate. Add the tuna, cook until done to your taste, cover and take it off the heat. Rest it for five minutes and serve.</p>
+  <div class="nota"><b>Tip:</b> tuna dries out if it's overcooked. Check it often: you can always put it back on the heat for a minute.</div>
+  <div class="pie"><span>A field guide to tuna</span><span>4</span></div>
+</section>
+
+<section class="pag">
+  <h2>4. Observation log</h2>
+  <p>Fill in one sheet per trip. Over time you'll see patterns: which days, winds and hours are the good ones.</p>
+  <div class="fila"><div><div class="eti">Date</div><div class="campo"></div></div><div><div class="eti">Time</div><div class="campo"></div></div></div>
+  <div class="eti">Place</div><div class="campo"></div>
+  <div class="fila"><div><div class="eti">Wind</div><div class="campo"></div></div><div><div class="eti">Sea state</div><div class="campo"></div></div></div>
+  <div class="eti">What you saw</div><div class="campo" style="height:40mm"></div>
+  <div class="eti">Notes</div><div class="campo" style="height:30mm"></div>
+  <div class="eti">Observer's signature</div><div class="campo" style="height:18mm; width:70mm"></div>
+  <div class="pie"><span>A field guide to tuna</span><span>5</span></div>
+</section>
+
+<section class="pag">
+  <h2>5. Further reading</h2>
+  <p>Tuna has inspired books on history, cooking and science. If this guide has whetted your appetite, look in your library for works on traditional tuna traps, the biology of large pelagic fish and coastal cooking.</p>
+  <p>And if you find a mistake in this guide, mark it: underline, leave a note or strike out what's wrong. That's what annotating PDFs is for.</p>
+  <div class="nota"><b>This guide is a sample</b> made to show tuna-pdf: reading, search, annotations, forms, signature and page organization. Figures are approximate.</div>
+  <div class="pie"><span>A field guide to tuna</span><span>6</span></div>
+</section>
+
+</body>
+</html>

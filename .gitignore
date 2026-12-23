@@ -21,3 +21,8 @@ desktop.ini
 winget/manifests/
 CLAUDE.md
 src-tauri/target2/
+
+# Web: el zip se genera y el sitemap es de todo atunfrito.es
+tuna-pdf-web.zip
+/sitemap.xml
+__pycache__/
