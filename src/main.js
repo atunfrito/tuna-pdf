@@ -21,5 +21,7 @@ if (import.meta.env.PROD) {
   });
 }
 
+// Al arrancar, sin animaciones de entrada: la ventana sale ya puesta (App.svelte).
+document.documentElement.classList.add("arrancando");
 iniciarAyudas();
 mount(App, { target: document.getElementById("app") });

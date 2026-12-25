@@ -12,14 +12,21 @@ mod imprimir;
 mod motor;
 mod win;
 
-use std::path::{Path, PathBuf};
+use std::{
+    path::{Path, PathBuf},
+    sync::atomic::{AtomicBool, Ordering},
+    time::Duration,
+};
 
 use motor::{Abierto, Anotacion, Enlace, Motor, OpPaginas, Pagina};
 use serde::Serialize;
 use tauri::{
-    Emitter, Manager, State, WebviewUrl, WebviewWindowBuilder,
+    Emitter, Manager, State, WebviewUrl, WebviewWindow, WebviewWindowBuilder,
     http::{Request, Response, StatusCode},
 };
+
+/// true mientras la ventana espera, sin verse, a que la interfaz esté pintada.
+struct Tapada(AtomicBool);
 
 const FONDO_CLARO: (u8, u8, u8, u8) = (0xf7, 0xf6, 0xf3, 255);
 const FONDO_OSCURO: (u8, u8, u8, u8) = (0x19, 0x18, 0x16, 255);
@@ -192,6 +199,25 @@ fn es_portable() -> bool {
     std::env::current_exe().map_or(true, |e| !e.with_file_name("uninstall.exe").is_file())
 }
 
+/// Esconde la ventana sin ocultarla: el compositor no la enseña, pero la interfaz
+/// se carga y se pinta como si se viera (oculta de verdad, WebView2 no pinta).
+fn tapar(w: &WebviewWindow, si: bool) {
+    use windows::{Win32::{Foundation::HWND, Graphics::Dwm::{DWMWA_CLOAK, DwmSetWindowAttribute}}, core::BOOL};
+    if let Ok(h) = w.hwnd() {
+        let v = BOOL::from(si);
+        let _ = unsafe { DwmSetWindowAttribute(HWND(h.0 as _), DWMWA_CLOAK, &v as *const _ as _, size_of::<BOOL>() as u32) };
+    }
+}
+
+/// La interfaz ya está pintada: se destapa la ventana (una sola vez).
+#[tauri::command]
+fn mostrar(w: WebviewWindow, tapada: State<'_, Tapada>) {
+    if tapada.0.swap(false, Ordering::SeqCst) {
+        tapar(&w, false);
+        let _ = w.set_focus();
+    }
+}
+
 /// Los PDF con los que se ha abierto la app (doble clic o «Abrir con»).
 #[tauri::command]
 fn archivos_iniciales() -> Vec<String> {
@@ -246,6 +272,7 @@ pub fn run() {
         .plugin(tauri_plugin_store::Builder::new().build())
         .plugin(tauri_plugin_updater::Builder::new().build())
         .manage(Motor::default())
+        .manage(Tapada(AtomicBool::new(true)))
         .register_asynchronous_uri_scheme_protocol("pdf", |ctx, req: Request<Vec<u8>>, responder| {
             let app = ctx.app_handle().clone();
             let ruta = req.uri().path().to_string();
@@ -263,7 +290,7 @@ pub fn run() {
         })
         .invoke_handler(tauri::generate_handler![
             abrir, cerrar, texto, buscar, enlaces, anotar, borrar_anotacion, paginas_op, deshacer, estado_doc, guardar, extraer, unir,
-            propiedades, info_archivo, mostrar_en_carpeta, abrir_url, archivos_iniciales, predeterminada, hacer_predeterminada, es_portable,
+            propiedades, info_archivo, mostrar_en_carpeta, abrir_url, archivos_iniciales, mostrar, predeterminada, hacer_predeterminada, es_portable,
             comandos::poner_metadatos, comandos::poner_marcadores, comandos::poner_etiquetas, comandos::capas, comandos::poner_capas,
             comandos::proteger, comandos::protegido, comandos::comprimir, comandos::campos, comandos::poner_campo, comandos::borrar_formulario,
             comandos::comentarios, comandos::editar_comentario, comandos::borrar_anotacion_i, comandos::mover_anotacion, comandos::ocr,
@@ -291,7 +318,7 @@ pub fn run() {
                 "idioma": idioma_sistema(),
                 "fallo": fallo_motor,
             });
-            WebviewWindowBuilder::new(app, "main", WebviewUrl::default())
+            let w = WebviewWindowBuilder::new(app, "main", WebviewUrl::default())
                 .title("tuna-pdf")
                 .inner_size(1280.0, 860.0)
                 .min_inner_size(720.0, 480.0)
@@ -301,7 +328,16 @@ pub fn run() {
                 .zoom_hotkeys_enabled(false)
                 .background_color(if oscuro { FONDO_OSCURO } else { FONDO_CLARO }.into())
                 .initialization_script(format!("window.__INICIO__ = {inicio};"))
+                .visible(false)
                 .build()?;
+            // Sale ya pintada: hasta que la interfaz avise (`mostrar`) no se ve nada,
+            // en vez de un rato de fondo liso. Si algo falla, se enseña igualmente.
+            tapar(&w, true);
+            w.show()?;
+            std::thread::spawn(move || {
+                std::thread::sleep(Duration::from_secs(4));
+                mostrar(w.clone(), w.state::<Tapada>());
+            });
             Ok(())
         })
         .run(tauri::generate_context!())

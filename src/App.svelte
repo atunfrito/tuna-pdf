@@ -74,7 +74,8 @@
   // Arranque: ajustes, los PDF de la línea de órdenes, arrastrar archivos y
   // preguntar por lo que esté sin guardar al cerrar la ventana.
   $effect(() => {
-    cargarAjustes().then(iniciarActualizador);
+    const listos = cargarAjustes();
+    listos.then(iniciarActualizador);
     if (fallo) avisar(t("No se ha podido cargar el motor de PDF."), "err", fallo);
     if (!enTauri) return;
     const quitar = [];
@@ -83,7 +84,21 @@
       const { listen } = await import("@tauri-apps/api/event");
       const { getCurrentWebview } = await import("@tauri-apps/api/webview");
       const { getCurrentWindow } = await import("@tauri-apps/api/window");
-      for (const r of await invoke("archivos_iniciales")) await abrir(r);
+      const iniciales = await invoke("archivos_iniciales");
+      let primero;
+      try {
+        await listos;
+        // La ventana sale con el primer PDF ya en pantalla; los demás van llegando.
+        // Uno que tarde mucho en abrirse no deja la ventana sin salir.
+        primero = iniciales.length ? abrir(iniciales[0]) : null;
+        await Promise.race([primero, new Promise((ok) => setTimeout(ok, 600))]);
+        await pintado(iniciales.length > 0 && !!activa());
+      } finally {
+        invoke("mostrar");
+        setTimeout(() => document.documentElement.classList.remove("arrancando"), 600);
+      }
+      await primero;
+      for (const r of iniciales.slice(1)) await abrir(r);
       quitar.push(await listen("abrir-archivo", (e) => abrir(e.payload)));
       quitar.push(
         await getCurrentWebview().onDragDropEvent((e) => {
@@ -103,6 +118,21 @@
     })();
     return () => quitar.forEach((q) => q());
   });
+
+  // Espera a que lo primero que se va a ver esté pintado: las letras y, si se abre
+  // un PDF, su página (como mucho 400 ms: una muy pesada no retrasa la ventana).
+  async function pintado(conPagina) {
+    const fotograma = () => new Promise((ok) => { requestAnimationFrame(ok); setTimeout(ok, 60); });
+    const tope = performance.now() + 400;
+    await Promise.race([document.fonts.ready, new Promise((ok) => setTimeout(ok, 300))]);
+    const hecha = () => document.querySelector(`.hoja[data-pagina="${activa()?.vista.pagina}"] > img:nth-of-type(2), .hoja .trozo`)?.complete;
+    while (conPagina && !hecha() && performance.now() < tope) await fotograma();
+    // requestAnimationFrame avisa antes de que el fotograma llegue a la pantalla: el
+    // primero se espera con su marca «paint» y al último se le deja un margen.
+    while (!performance.getEntriesByName("first-contentful-paint").length && performance.now() < tope) await fotograma();
+    await fotograma();
+    await new Promise((ok) => setTimeout(ok, 60));
+  }
 
   async function elegirComparar() {
     const { open } = await import("@tauri-apps/plugin-dialog");
